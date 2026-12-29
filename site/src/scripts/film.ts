@@ -11,12 +11,13 @@ interface Scene {
   touchesCrate?(x:number,y:number):boolean;
   dragPosition?(x:number,y:number):number|undefined;
   moveCrate?(offset:number):void;
+  inspectCrate?(): unknown;
   setTheme?(dark: boolean): void;
   setQuality?(q: { pixelRatio: number; detail: number }): void;
 }
 declare global {
   interface Window {
-    __film?: { seek(seconds: number): Promise<void> };
+    __film?: { seek(seconds: number): Promise<void>; inspectCrate(): unknown };
   }
 }
 const root = document.querySelector<HTMLElement>('#film')!;
@@ -31,7 +32,7 @@ const crate=root.querySelector<HTMLInputElement>('[data-crate]')!;
 crate.addEventListener('input',()=>scene?.moveCrate?.(crate.valueAsNumber));
 let drag:{pointer:number;origin:number;offset:number}|undefined;
 art.addEventListener('pointerdown',event=>{
-  if(crateControl.hidden || !scene?.touchesCrate?.(event.clientX,event.clientY))return;
+  if(!event.isPrimary || event.button!==0 || crateControl.hidden || !scene?.touchesCrate?.(event.clientX,event.clientY))return;
   const origin=scene.dragPosition?.(event.clientX,event.clientY);
   if(origin===undefined)return;
   art.setPointerCapture(event.pointerId);
@@ -46,9 +47,9 @@ art.addEventListener('pointermove',event=>{
 });
 art.addEventListener('lostpointercapture',()=>{drag=undefined;});
 function updateCrate(){
-  crateControl.hidden=playing() || !scene || time<10 || time>=14;
+  crateControl.hidden=playing() || !scene || time<9 || time>=14;
   art.classList.toggle('adjust-crate',!crateControl.hidden);
-  if(crateControl.hidden && crate.valueAsNumber!==0){
+  if((time<9 || time>=15 || !scene) && crate.valueAsNumber!==0){
     crate.value='0';
     scene?.moveCrate?.(0);
   }
@@ -312,10 +313,13 @@ function sync() {
   if (playing() && !raf) raf = requestAnimationFrame(animate);
   if (parameter !== null && (scene || fallback))
     window.__film = {
+      inspectCrate:()=>scene?.inspectCrate?.(),
       async seek(seconds) {
         if (!Number.isFinite(seconds)) throw Error('Expected finite seconds');
-        crate.value='0';
-        if(scene && crateControl.hidden===false)scene.moveCrate?.(0);
+        if(crate.valueAsNumber!==0){
+          crate.value='0';
+          scene?.moveCrate?.(0);
+        }
         held = true;
         time = wrap(seconds);
         sync();

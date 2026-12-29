@@ -9,5 +9,5 @@ export async function loadData(){
 }
 export function createScene(canvas:HTMLCanvasElement,data:Awaited<ReturnType<typeof loadData>>) {
   const onFrame=filmLabels(document.querySelector<HTMLElement>('.film-art')!);
-  return renderTrack(canvas,{...data,onFrame});
+  return renderTrack(canvas,{...data,onFrame,standalone:new URLSearchParams(location.search).get('composition')==='standalone'});
 }

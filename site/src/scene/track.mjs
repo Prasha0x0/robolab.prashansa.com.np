@@ -55,6 +55,7 @@ function ribbon(offset, width, y, from=0, to=1) {
 export const laneZ = -2.6;
 export const startX = -3.39;
 export const travel = .62;
+export const crateX = -2.07;
 export function buildTrack(scene) {
   const cube = new T.BoxGeometry(), materials = new Map();
   function material(color) {
@@ -122,12 +123,12 @@ export function buildTrack(scene) {
 
   // The movable obstacle box is staged on the north straight for this pass.
   const firstCratePart=scene.children.length;
-  const crate=box(-2.07,.192,laneZ,.39,.384,.47,0x647786);
+  const crate=box(crateX,.192,laneZ,.39,.384,.47,0x647786);
   crate.name='Obstacle box';crate.material.userData.surface='wood';
   crate.material.color.setHex(0xd8bd96);
   // Board seams on the top and a pair of end straps give the lift a visible corner.
-  for(const dz of [-.145,-.052,.045,.143]) box(-2.07,.385,laneZ+dz,.387,.002,.003,0x483f3a);
-  for(const dx of [-.156,.156]) box(-2.07+dx,.389,laneZ,.022,.008,.476,0x8599a8);
+  for(const dz of [-.145,-.052,.045,.143]) box(crateX,.385,laneZ+dz,.387,.002,.003,0x483f3a);
+  for(const dx of [-.156,.156]) box(crateX+dx,.389,laneZ,.022,.008,.476,0x8599a8);
 
   for (const dz of [-.206,.206]) {
     box(-2.274,.19,laneZ+dz,.017,.39,.029,0xb2c2c9);

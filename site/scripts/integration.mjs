@@ -149,10 +149,10 @@ await withBrowser(async (origin,browser)=>{
   await page.setViewportSize({width:1152,height:720});
   await page.evaluate(()=>window.__film.seek(12.85));
   const initial=await page.locator('.measure b').textContent();
-  // The near lower corner of the crate sits clear of the typeset title.
-  await page.mouse.move(248,556);
+  const {grab}=await page.evaluate(()=>window.__film.inspectCrate());
+  await page.mouse.move(grab.x,grab.y);
   await page.mouse.down();
-  await page.mouse.move(298,542,{steps:6});
+  await page.mouse.move(grab.x+50,grab.y-14,{steps:6});
   await page.mouse.up();
   assert.notEqual(await page.locator('[data-crate]').inputValue(),'0');
   assert.notEqual(await page.locator('.measure b').textContent(),initial);

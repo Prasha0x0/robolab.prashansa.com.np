@@ -21,7 +21,7 @@
 .instruments{display:none;position:absolute;inset:0;z-index:2;pointer-events:none}
 [data-tier] .instruments{display:block}
 .measure,.depth-key,.reveal{position:absolute;color:#f5f2e6}
-.measure{right:7%;top:22%;background:#0d2030;padding:.35rem .65rem;border-left:2px solid #ffda69}
+.measure{right:7%;top:13%;background:#0d2030;padding:.35rem .65rem;border-left:2px solid #ffda69}
 .measure span,.measure b{display:block;color:#ffda69}.measure b{font:500 clamp(1.1rem,2vw,2rem)/1.15 ui-monospace,monospace}
 .depth-key{right:8%;bottom:22%;background:#0b1b2a;padding:.4rem .7rem}.depth-key b{display:block}.depth-key i{display:inline-block;width:5rem;height:.45rem;background:linear-gradient(90deg,#ffa338,#b8d6c2 42%,#47b3f5);margin:0 .6em}
 .reveal{display:grid;align-items:center;left:44%;right:6%;top:47%;transform:translateY(-45%)}
@@ -50,7 +50,8 @@
  .deck{font-size:clamp(.84rem,2.1svh,1.1rem);max-width:43ch;margin:.35rem 0;line-height:1.35}.film-drive{font-size:.85rem}
  .film-screen:after{background:linear-gradient(to top,rgba(6,18,30,.96) 4%,rgba(6,18,30,.88) 28%,rgba(6,18,30,.58) 41%,transparent 61%)}
  .transport{position:relative;grid-row:3}
- .measure{right:5%;top:15%}
+ .film-screen:has(.measure:not([hidden])) .instruments{z-index:3}
+ .measure{right:5%;top:49%}
  .depth-key{right:5%;bottom:auto;top:46%;font-size:.68rem}
  .reveal{left:5%;right:5%;top:31%;transform:translateY(-40%)}
  .ledger{padding:.4rem}.ledger table{width:100%;border-collapse:collapse}
@@ -58,8 +59,8 @@
  .ledger p{margin:.2rem 0;font-size:.68rem}
  .frame-cell img{width:clamp(25px,7vw,48px)}
  .capture b{font-size:1.5rem}
- .crate-control{bottom:auto;top:48%;right:5%;padding:.22rem .5rem;font-size:.75rem}
- .crate-control input{display:inline-block;width:5.5rem;vertical-align:middle}
+ .crate-control{bottom:auto;top:56%;right:5%;padding:.22rem .5rem;font-size:.75rem}
+ .crate-control input{display:inline-block;width:5.5rem;min-height:44px;vertical-align:middle}
 }
 @media(max-width:740px){
  .transport{gap:.15rem .65rem;padding:.35rem 4% max(.45rem,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr auto}
@@ -97,4 +98,12 @@
 @media(min-width:900px) and (min-aspect-ratio:1/1) and (min-height:651px){
  .ledger table{width:100%}
  .frame-cell img{width:clamp(84px,10vw,160px)}
+}
+
+@media(max-aspect-ratio:1/1) and (max-height:650px){
+ .measure{top:60px;left:6%;right:auto;width:5rem}
+ .measure span{font-size:.6rem;line-height:1.2}
+ .measure b{font-size:.82rem;white-space:nowrap}
+ .crate-control:not([hidden]){display:flex;align-items:center;gap:.35rem;top:44%;width:43%}
+ .crate-control input{width:3.6rem;flex-shrink:0}
 }

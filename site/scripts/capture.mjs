@@ -9,31 +9,20 @@ import { withBrowser } from './preview.mjs';
 const {
   values,
   positionals: [mode],
-} = parseArgs({ options: { out: { type: 'string' } }, allowPositionals: true });
+} = parseArgs({ options: { out: { type: 'string' }, chapter: { type: 'string' } }, allowPositionals: true });
 if (!['card', 'stills', 'sheet'].includes(mode)) throw Error('Choose card, stills or sheet');
 const dir = resolve(
   values.out ?? (mode === 'card' ? 'reports/card' : mode === 'sheet' ? 'reports' : 'public'),
 );
 await mkdir(dir, { recursive: true });
 const { film } = config;
+if (values.chapter && (mode !== 'stills' || !film.chapters.some(c => c.id === values.chapter)))
+  throw Error('Choose a film chapter for stills');
 await withBrowser(
   async (origin, browser) => {
     const page = await browser.newPage({
       viewport: { width: 1200, height: 750 },
       deviceScaleFactor: 1,
-    });
-    await page.goto(origin + '/?film=0');
-    await page.waitForFunction(() => window.__film);
-    await page.evaluate(() => {
-      // Use a constructed stylesheet so the site's CSP can stay in effect.
-      const styles = new CSSStyleSheet();
-      styles.replaceSync(`
-        .film-poster, .film-stills, .film-screen::before, .film-screen::after,
-        .crate-control, .film-copy, .mast.over-film, .transport {
-          visibility: hidden !important;
-        }
-      `);
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
     });
     const art = page.locator(film.capture ?? '.film-art');
     const renderErrors=[];
@@ -42,24 +31,45 @@ await withBrowser(
       if(message.type()==='error' || /program not valid/i.test(message.text()))
         renderErrors.push(message.text());
     });
-    await art.evaluate((el) => {
-      Object.assign(el.style, {
-        position: 'fixed',
-        inset: '0',
-        height: '100vh',
-        width: '100vw',
-        zIndex: '20',
-        boxSizing: 'border-box',
-        margin: '0',
-        minWidth: '0',
-        minHeight: '0',
-        maxWidth: 'none',
-        maxHeight: 'none',
+    async function open(standalone) {
+      await page.goto(origin + '/?film=0' + (standalone ? '&composition=standalone' : ''));
+      await page.waitForFunction(() => window.__film);
+      await page.evaluate(() => {
+        // Use a constructed stylesheet so the site's CSP can stay in effect.
+        const styles = new CSSStyleSheet();
+        styles.replaceSync(`
+          .film-poster, .film-stills, .film-screen::before, .film-screen::after,
+          .crate-control, .film-copy, .mast.over-film, .transport {
+            visibility: hidden !important;
+          }
+        `);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
+        if (location.search.includes('composition=standalone')) {
+          const overlay = new CSSStyleSheet();
+          overlay.replaceSync('.measure { visibility: hidden !important; }');
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, overlay];
+        }
       });
-      if (getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)')
-        el.style.backgroundColor = 'var(--film-ground)';
-      el.parentElement.style.isolation = 'auto';
-    });
+      await art.evaluate((el) => {
+        Object.assign(el.style, {
+          position: 'fixed',
+          inset: '0',
+          height: '100vh',
+          width: '100vw',
+          zIndex: '20',
+          boxSizing: 'border-box',
+          margin: '0',
+          minWidth: '0',
+          minHeight: '0',
+          maxWidth: 'none',
+          maxHeight: 'none',
+        });
+        if (getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)')
+          el.style.backgroundColor = 'var(--film-ground)';
+        el.parentElement.style.isolation = 'auto';
+      });
+    }
+    await open(mode === 'card');
     async function size(width, height) {
       await page.setViewportSize({ width, height });
       await page.evaluate(
@@ -92,6 +102,7 @@ await withBrowser(
       }
       const representative=film.snapshots;
       for (const [i,c] of film.chapters.entries()) {
+        if (values.chapter && c.id !== values.chapter) continue;
         await save(representative[i],1200,750,'film/'+c.id+'.webp');
         await save(representative[i],480,896,'film/'+c.id+'-phone.webp');
         if(i>=2){
@@ -102,9 +113,17 @@ await withBrowser(
           await instruments.evaluate(el=>el.hidden=false);
         }
       }
-      await save(film.poster.wide, 1440, 900, 'film/wide.webp');
-      await save(film.poster.tall, 480, 896, 'film/tall.webp');
-      await save(film.poster.og, 1200, 630, 'og.png');
+      if (!values.chapter) {
+        await save(film.poster.wide, 1440, 900, 'film/wide.webp');
+        await save(film.poster.tall, 480, 896, 'film/tall.webp');
+      }
+      const ogChapter=film.chapters.findLast(c=>c.start<=film.poster.og);
+      if (!values.chapter || ogChapter?.id===values.chapter) {
+        await open(true);
+        await save(film.poster.og, 1200, 630, 'og.png');
+      }
+      if (values.chapter) return;
+      await open(false);
       await page.locator('.instruments').evaluate(el=>el.hidden=true);
       await save(15.7,960,600,'film/lens.webp');
       await save(18.8,960,600,'film/raised.webp');

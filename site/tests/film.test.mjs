@@ -169,3 +169,30 @@ test('the film uses three consecutive moving acquisitions with four valid ranges
     previous = row;
   }
 });
+
+test('the range shot keeps the crate in frame through both drag limits',async()=>{
+  const T=await import('three');
+  const {positionCamera}=await import('../src/scene/film-camera.mjs');
+  const {buildTrack,startX,travel,laneZ}=await import('../src/scene/track.mjs');
+  const track=new T.Scene();
+  buildTrack(track);
+  const bounds=new T.Box3();
+  for(const part of track.children.filter(part=>part.userData.crateX!==undefined))bounds.expandByObject(part);
+  const camera=new T.PerspectiveCamera(41,1,.005,50);
+  for(const [width,height] of [[320,568],[390,844],[768,1024],[1280,800],[1440,900]]){
+    for(const seconds of [9,10,11,12,13]){
+      const f=frame(seconds);
+      positionCamera(camera,new T.Vector3(startX+travel*f.drive,.004,laneZ),f,width/height);
+      for(const offset of [-.2,0,.65]){
+        for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])
+          for(const z of [bounds.min.z,bounds.max.z]){
+            const p=new T.Vector3(x+offset,y,z).project(camera);
+            const left=(p.x+1)*width/2,top=(1-p.y)*height/2;
+            const clear=width>height ? left>width*.393 && top<height*.90 : top<height*.65;
+            assert.ok(left>4 && left<width-4 && top>4 && clear,
+              `Crate corner at ${width}×${height}, ${seconds} s, offset ${offset}: (${left}, ${top})`);
+          }
+      }
+    }
+  }
+});
