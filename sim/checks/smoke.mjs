@@ -7,6 +7,56 @@ import JSZip from 'jszip';
 
 const root = (process.env.SIM_PREVIEW_ORIGIN || 'http://127.0.0.1:4189')+'/sim/';
 const server = process.env.SIM_PREVIEW_ORIGIN ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4189', '--strictPort'], {stdio: 'inherit'});
+async function checkDepthToolbar(page, room) {
+  const original = page.viewportSize();
+  for (const [width, height] of [[320,568],[375,667],[390,844]]) {
+    await page.setViewportSize({width,height});
+    await page.locator('#bDepth').click();
+    const controls = ['depthGridMirror','depthZoomOut','depthZoomIn','depthZoomFit','depthFreeToggle'];
+    const problems = await page.locator('.depth-camera').evaluate((camera, ids) => {
+      const frame = camera.getBoundingClientRect();
+      const header = camera.querySelector('header');
+      const issues = [];
+      if (document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth ||
+          header.scrollWidth > header.clientWidth || camera.scrollWidth > camera.clientWidth) {
+        issues.push('horizontal overflow');
+      }
+      for (const id of ids) {
+        const control = document.getElementById(id);
+        const box = control.getBoundingClientRect();
+        if (!box.width || !box.height || box.left < Math.max(0,frame.left) || box.right > Math.min(innerWidth,frame.right) ||
+            box.top < Math.max(0,frame.top) || box.bottom > Math.min(innerHeight,frame.bottom)) {
+          issues.push(id + ' is clipped');
+        }
+        for (const x of [box.left+2, box.right-2]) {
+          for (const y of [box.top+2, box.bottom-2]) {
+            if (!control.contains(document.elementFromPoint(x,y))) issues.push(id + ' is covered');
+          }
+        }
+      }
+      return issues;
+    }, controls);
+    assert.deepEqual(problems, [], room+' at '+width+' px');
+    const grid = page.locator('#depthGridMirror');
+    await grid.focus();
+    assert.equal(await page.evaluate(() => document.activeElement.id), controls[0]);
+    const checked = await grid.isChecked();
+    await page.keyboard.press('Space');
+    assert.equal(await grid.isChecked(), !checked);
+    for (const id of controls.slice(1)) {
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.id), id);
+      await page.keyboard.press('Space');
+      if (id === 'depthZoomIn') assert.notEqual(await page.locator('#depthZoomLevel').textContent(), '100%');
+      if (id === 'depthZoomFit') assert.equal(await page.locator('#depthZoomLevel').textContent(), '100%');
+      if (id === 'depthFreeToggle') assert.ok(await page.locator('.depth-camera.free-cam').isVisible());
+    }
+    await page.locator('#bDepth').click();
+    console.log(room, width+' px depth toolbar in bounds and keyboard operable');
+  }
+  await page.setViewportSize(original);
+}
+
 let browser;
 try {
   for (let i = 0; i < 100; i++) {
@@ -86,6 +136,7 @@ try {
       console.log('Exported',samples.length,'rows spanning',span.toFixed(3),'simulation seconds');
       assert.ok(zip.file(/^images\/.+\.(png|jpg)$/i).length);
     }
+    await checkDepthToolbar(page, mobile ? 'Apartment' : 'Track');
     assert.deepEqual(errors,[]);
     await page.close();
   }

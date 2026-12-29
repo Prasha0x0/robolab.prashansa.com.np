@@ -51,10 +51,18 @@ test('Precise part: visible pieces that already hold the cap are not capped twic
  setOutlineMaxDepth(0);
  assert.ok(first._depth_segments.length>=8);assert.equal(again._depth_segments.length,0,'already capped at this limit: nothing added');assert.equal(other._depth_segments.length,first._depth_segments.length,'a different limit is capped afresh');
 });
-test("r38 speed: an unchanged scene reuses the traced outline, even with a fresh frozen scene each time",async()=>{
+test("r38 speed: an unchanged scene reuses the traced outline, even with a fresh frozen scene each time",async t=>{
  const {DepthSnapshot}=await import("../src/depth-core.js"),{objectSilhouette,interactiveSilhouette}=await import("../src/depth-object-silhouette.js");
  const {s,m,cam}=rail();const trace=()=>{const q=new DepthSnapshot(s,{maxRange:250,indexed:true});try{return interactiveSilhouette(()=>objectSilhouette([m],cam,{query:q,ids:[m.uuid]}))}finally{q.dispose()}};
- const a=trace(),b=trace();assert.equal(a,b,"same traced outline object: nothing was recomputed");
+ let now=1000;
+ t.mock.method(performance,'now',()=>now);
+ const light=trace();
+ assert.strictEqual(trace(),light,"fresh snapshots reuse the light outline within the same tier");
+ // Let the camera settle independently of how long either trace took on this machine.
+ now+=400;
+ const settled=trace();
+ assert.ok(settled.mask_px[0]>light.mask_px[0],"the settled view gains detail");
+ assert.strictEqual(trace(),settled,"fresh snapshots reuse the settled outline within the same tier");
  // the exact trace (recordings, snaps) is never replaced by the light one
  const exact=objectSilhouette([m],cam,{});assert.ok(exact.mask_px[0]>=1100,"exact trace keeps its detail");
 });

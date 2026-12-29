@@ -22,7 +22,8 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
   const solids=buildTrack(scene);
   const crateParts=scene.children.filter(part=>part.userData.crateX!==undefined);
   const liveRay=new T.Raycaster();
-  liveRay.far=meta.tof.range_m[1];
+  const [minRange,maxRange]=meta.tof.range_m;
+  liveRay.far=maxRange;
   let offset=0;
   function moveCrate(value){
     offset=value;
@@ -75,6 +76,13 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
     lines.frustumCulled=hits.frustumCulled=false; lines.renderOrder=1; hits.renderOrder=2; scene.add(lines,hits);
     return {mount,index,lines,hits};
   });
+  const nearestGeometry=new T.BufferGeometry();
+  const nearestVertices=new T.BufferAttribute(new Float32Array(6),3);
+  nearestGeometry.setAttribute('position',nearestVertices);
+  const nearestRay=new T.Line(nearestGeometry,new T.LineBasicMaterial({
+    color:0xffe59b,transparent:true,depthWrite:false
+  }));
+  nearestRay.frustumCulled=false; nearestRay.renderOrder=2; scene.add(nearestRay);
 
   let w=1,h=1,lastTime=0;
   function seek(seconds) {
@@ -90,11 +98,12 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
     rover.visible=optical<.96 || (f.lift>.5 && f.fold===0);
     const tick=Math.min(15,Math.max(0,Math.floor((f.t-9)*4)));
     const tickX=startX+travel*frame(9+tick/4).drive;
-    let front=2000;
+    let front=Infinity;
+    nearestRay.visible=false;
     for (const {mount:[x,y,z,yaw],index,lines,hits} of rays) {
       lines.visible=hits.visible=f.rays>.001;
       if (!lines.visible) continue;
-      lines.material.opacity=f.rays*(index===0?1:.80); hits.material.opacity=f.rays;
+      lines.material.opacity=f.rays*(index===0?.55:.80); hits.material.opacity=f.rays;
       const vertices=lines.geometry.attributes.position, dots=hits.geometry.attributes.position;
       const origin=vec(rover.position.x+x,DEFAULTS.radius+.0680894+z,laneZ-y);
       let count=0;
@@ -105,14 +114,22 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
           const hit=liveRay.intersectObjects(solids,false)[0];
           mm=hit ? Math.round(hit.distance*1000) : null;
         }
-        if(index===0 && mm!==null)front=Math.min(front,mm);
-        const range=(mm??2000)/1000;
+        if(mm!==null && (mm<minRange*1000 || mm>maxRange*1000))mm=null;
+        const range=mm===null?maxRange:mm/1000;
         const end=vec((offset===0?tickX:rover.position.x)+x+Math.cos(a)*range,origin.y,origin.z-Math.sin(a)*range);
         end.lerp(origin,1-f.rays);
         vertices.setXYZ(k*2,origin.x,origin.y,origin.z); vertices.setXYZ(k*2+1,end.x,end.y,end.z);
+        if(index===0 && mm!==null && mm<front){
+          front=mm;
+          nearestVertices.setXYZ(0,origin.x,origin.y,origin.z);
+          nearestVertices.setXYZ(1,end.x,end.y,end.z);
+        }
         if(mm!==null) dots.setXYZ(count++,end.x-.001*Math.cos(a),end.y,end.z+.001*Math.sin(a));
       });
       hits.geometry.setDrawRange(0,count); vertices.needsUpdate=dots.needsUpdate=true;
+    }
+    if(Number.isFinite(front)){
+      nearestRay.visible=true; nearestRay.material.opacity=f.rays; nearestVertices.needsUpdate=true;
     }
     if(compact || f.fold===0 || f.return>0)renderer.render(scene,camera);
     else {renderer.setClearColor(navy);renderer.clear();}
@@ -135,7 +152,6 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
   }
   function resize(width,height) {
     w=Math.max(1,width); h=Math.max(1,height); renderer.setSize(w,h,false);
-    seek(lastTime);
   }
   function dispose() {
     const geos=new Set(), mats=new Set();
@@ -146,5 +162,7 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
     scan.dispose();releaseTextures();
     renderer.dispose();
   }
-  return {seek,resize,dispose,moveCrate,touchesCrate,dragPosition,setQuality({pixelRatio}){renderer.setPixelRatio(pixelRatio);}};
+  return {seek,resize,dispose,moveCrate,touchesCrate,dragPosition,
+    async prepare(){await renderer.compileAsync(scene,camera);},
+    setQuality({pixelRatio}){renderer.setPixelRatio(pixelRatio);}};
 }

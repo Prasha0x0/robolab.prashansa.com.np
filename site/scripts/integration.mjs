@@ -42,7 +42,12 @@ await withBrowser(async (origin,browser)=>{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error' || /program not valid/i.test(m.text()))errors.push(m.text());});
   await page.goto(origin+'/paper/');
-  const paper=await page.getByRole('link',{name:'Download PDF'}).getAttribute('href');
+  const download=page.locator('a[download][href$=".pdf"]');
+  assert.ok(await download.isVisible());
+  const paper=await download.getAttribute('href');
+  await page.emulateMedia({media:'print'});
+  assert.equal(await download.isVisible(),false);
+  await page.emulateMedia({media:'screen'});
   const pdf=await PDFDocument.load(await (await page.request.get(origin+paper)).body());
   assert.ok(pdf.getPageCount()>=2 && pdf.getPageCount()<=4);
   await page.goto(origin+'/lab/');
@@ -105,6 +110,10 @@ await withBrowser(async (origin,browser)=>{
   for(const variant of ['0','stills']){
     await page.goto(origin+'/?film='+variant);
     await page.waitForFunction(()=>window.__film);
+    await page.evaluate(()=>window.__film.seek(20.7));
+    for(const selector of ['.capture','.ledger']) {
+      assert.ok(await page.locator(selector).evaluate(el=>!el.hidden && Number(getComputedStyle(el).opacity)>0));
+    }
     for(const [width,height] of [[320,568],[375,667],[390,844],[650,700],[768,1024],[568,320],[844,390],[1440,900]]){
       await page.setViewportSize({width,height});
       for(const [time,count] of [[22.1,1],[23.25,2],[23.5,3],[23.25,2]]){

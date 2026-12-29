@@ -4,6 +4,7 @@ import probeUrl from './graphics-probe.ts?worker&url';
 import config from '../../site.config.mjs';
 
 interface Scene {
+  prepare?(): Promise<void>;
   seek(seconds: number): void;
   resize(w: number, h: number): void;
   dispose(): void;
@@ -22,6 +23,7 @@ const root = document.querySelector<HTMLElement>('#film')!;
 const art = root.querySelector<HTMLElement>('.film-art')!;
 const fallbackLabels=filmLabels(art);
 const stills = art.querySelector<HTMLElement>('.film-stills')!;
+const poster = art.querySelector<HTMLImageElement>('.film-poster img')!;
 const button = root.querySelector<HTMLButtonElement>('[data-play]')!;
 const range = root.querySelector<HTMLInputElement>('#film-time')!;
 const crateControl=root.querySelector<HTMLLabelElement>('.crate-control')!;
@@ -73,6 +75,7 @@ let time = capture ? wrap(Number(parameter)) : 0,
   ready = false,
   left = false;
 let fallback = parameter === 'stills',
+  graphicsReady = false,
   building = false,
   generation = 0;
 let canvas: HTMLCanvasElement | undefined, scene: Scene | undefined;
@@ -127,7 +130,7 @@ function updateCopy() {
     cues.forEach((cue, j) => (cue.hidden = j !== i));
     label.textContent = chapters[i].label;
   }
-  if (fallback) {
+  if (!scene) {
     fallbackLabels(frame(i===2 ? snapshots[i] : time),{front:Number(art.dataset.front)});
     if(i!==0)void loadStill(i);
     const next = (i + 1) % chapters.length;
@@ -211,29 +214,36 @@ async function build() {
   let gl:WebGL2RenderingContext|null=null;
   try {
     if (!capture && 'OffscreenCanvas' in window && 'Worker' in window) {
-      const software = await new Promise<boolean>(resolve=>{
+      const accelerated = await new Promise<boolean>(resolve=>{
         const worker=new Worker(probeUrl,{type:'module'});
         const finish=(result:boolean)=>{clearTimeout(limit);worker.terminate();resolve(result);};
         const limit=setTimeout(()=>finish(false),2000);
         worker.onmessage=event=>finish(event.data===true);
         worker.onerror=()=>finish(false);
       });
-      if(software)throw Error('Software renderer');
+      if(!accelerated)throw Error('Accelerated WebGL unavailable');
       if(ticket!==generation || !active())return;
     }
+    const api: {
+      loadData?: () => Promise<unknown>;
+      createScene: (c: HTMLCanvasElement, d: any) => Scene | Promise<Scene>;
+    } = await import('../scene/scene');
+    const data = await (dataPromise ??= api.loadData?.() ?? Promise.resolve(undefined));
+    await backgroundFrame();
+    if (ticket !== generation || !active()) return;
     gl = fresh.getContext('webgl2',{antialias:true,alpha:false,failIfMajorPerformanceCaveat:!capture,powerPreference:'low-power'});
     if (!gl) throw Error('WebGL unavailable');
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const renderer = String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
     if (!capture && /swiftshader|llvmpipe|software|softpipe|basic render/i.test(renderer))
       throw Error('Software renderer');
-    const api: {
-      loadData?: () => Promise<unknown>;
-      createScene: (c: HTMLCanvasElement, d: any) => Scene | Promise<Scene>;
-    } = await import('../scene/scene');
-    const data = await (dataPromise ??= api.loadData?.() ?? Promise.resolve(undefined));
+    await backgroundFrame();
     if (ticket !== generation || !active()) return;
     replacement = await api.createScene(fresh, data);
+    await backgroundFrame();
+    if (ticket !== generation || !active()) return;
+    await replacement.prepare?.();
+    await backgroundFrame();
     if (ticket !== generation || !active()) return;
     scene = replacement;
     replacement = undefined;
@@ -276,7 +286,7 @@ function animate(now: number) {
       sampleTotal = 0;
     }
   }
-  const interval=fallback?80:tier<3?0:32;
+  const interval=!scene?80:tier<3?0:32;
   if (now-lastDraw>=interval) {
     draw();
     lastDraw = now;
@@ -294,15 +304,12 @@ function sync() {
     previous = 0;
   }
   if (!active()) return;
-  if (fallback) {
-    if (root.dataset.tier !== 'stills') useStills();
+  if (!scene && root.dataset.tier !== 'stills') {
     root.dataset.tier = 'stills';
+    updateCopy();
   }
-  if (!fallback && !scene && !building) {
-    void build();
-    return;
-  }
-  if ((scene || fallback) && playing() && !raf) raf = requestAnimationFrame(animate);
+  if (graphicsReady && !fallback && !scene && !building) void build();
+  if (playing() && !raf) raf = requestAnimationFrame(animate);
   if (parameter !== null && (scene || fallback))
     window.__film = {
       async seek(seconds) {
@@ -390,18 +397,25 @@ window.addEventListener('pageshow', () => {
   left = false;
   sync();
 });
-function afterLoad() {
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const start = () => {
-        ready = true;
-        sync();
-      };
-      if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 1200 });
-      else setTimeout(start, 40);
-    }),
-  );
+function afterPaint() {
+  return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
-if (document.readyState === 'complete') afterLoad();
-else window.addEventListener('load', afterLoad, { once: true });
+async function backgroundFrame() {
+  await afterPaint();
+  await new Promise<void>(resolve => {
+    if (window.requestIdleCallback) window.requestIdleCallback(() => resolve(), { timeout: 350 });
+    else setTimeout(resolve, 0);
+  });
+}
+async function start() {
+  await afterPaint();
+  ready = true;
+  sync();
+  if (fallback) return;
+  await poster.decode().catch(() => {});
+  await backgroundFrame();
+  graphicsReady = true;
+  sync();
+}
+void start();
 sync();

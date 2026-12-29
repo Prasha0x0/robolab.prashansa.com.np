@@ -181,7 +181,6 @@ footer {
 @media print {
   .mast,
   footer,
-  .screen-only,
   .skip {
     display: none;
   }
@@ -260,7 +259,7 @@ footer {
   .mast .brand,.mast .drive,.mast .mobile-menu summary { min-height:36px; display:inline-flex; align-items:center; }
   .mast .menu-panel button { font-size:.88rem; padding:.4em .7em; }
 }
-@media print { .mast,.mast.over-film { display:none; } }
+@media print { .mast,.mast.over-film,.screen-only { display:none; } }
 .sample-row dd { white-space: normal; }
 
 @media(min-width:701px){.about .spread{grid-template-columns:minmax(max-content,1fr) minmax(0,1.2fr)}}
