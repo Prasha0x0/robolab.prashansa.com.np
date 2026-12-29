@@ -186,20 +186,21 @@ body.fast-composition #top,body.fast-composition #dock,body.fast-composition .ca
 .depth-grid-toggle{display:flex;align-items:center;gap:6px;flex:none;margin:0 10px;font-size:12px;white-space:nowrap;cursor:pointer;color:inherit;pointer-events:auto;position:relative;z-index:5;user-select:none}
 @media (max-width: 600px) {
   .depth-camera > header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    flex-wrap: wrap;
+    justify-content: flex-start;
     gap: 4px;
     padding: 6px 8px;
   }
   .depth-camera > header strong,
-  .depth-camera > header .depth-grid-toggle { grid-column: 1 / -1; }
+  .depth-camera > header .depth-grid-toggle { flex: 0 0 100%; }
   .depth-camera > header .depth-grid-toggle { margin: 0; }
   .depth-camera > header .depth-grid-toggle[hidden] { display: none; }
   .depth-camera > header .depth-grid-toggle span { display: inline; }
-  .depth-zoom { justify-self: start; gap: 3px; margin-left: 0; }
+  .depth-camera > header button { border-radius: 4px; }
+  .depth-zoom { flex: none; gap: 3px; margin-left: 0; }
   .depth-zoom button { min-width: 26px; height: 28px; padding: 0 4px; }
   .depth-zoom output { min-width: 36px; }
-  .depth-zoom + .depth-free-toggle { height: 28px; margin-left: 0; padding: 0 4px; }
+  .depth-zoom + .depth-free-toggle { flex: none; height: 28px; margin-left: 0; padding: 0 4px; }
 }
 /* V15.9 free camera + precise editable part outlines */
 #depthShapeAdjust{width:100%;grid-column:1/-1;background:#14473e;border-color:#3fe0c5;color:#dffff7;font-weight:700}

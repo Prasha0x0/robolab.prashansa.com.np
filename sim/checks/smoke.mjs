@@ -9,8 +9,13 @@ const root = (process.env.SIM_PREVIEW_ORIGIN || 'http://127.0.0.1:4189')+'/sim/'
 const server = process.env.SIM_PREVIEW_ORIGIN ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4189', '--strictPort'], {stdio: 'inherit'});
 async function checkDepthToolbar(page, room) {
   const original = page.viewportSize();
-  for (const [width, height] of [[320,568],[375,667],[390,844]]) {
+  for (const [width, height, wideFont] of [[320,568],[320,568,true],[375,667],[390,844]]) {
     await page.setViewportSize({width,height});
+    // Exercise the wrap when fallback font metrics make the controls wider.
+    const fontStyle = wideFont ? await page.addStyleTag({content:
+      '.depth-camera button, .depth-camera output { font-family: "DejaVu Sans Mono", monospace !important; font-size: 14px !important; }',
+    }) : null;
+    const viewport = width+' px'+(wideFont ? ' with wider toolbar text' : '');
     await page.locator('#bDepth').click();
     const controls = ['depthGridMirror','depthZoomOut','depthZoomIn','depthZoomFit','depthFreeToggle'];
     const problems = await page.locator('.depth-camera').evaluate((camera, ids) => {
@@ -30,13 +35,14 @@ async function checkDepthToolbar(page, room) {
         }
         for (const x of [box.left+2, box.right-2]) {
           for (const y of [box.top+2, box.bottom-2]) {
-            if (!control.contains(document.elementFromPoint(x,y))) issues.push(id + ' is covered');
+          const hit = document.elementFromPoint(x,y);
+          if (!control.contains(hit)) issues.push(id+' is covered by '+(hit?.id || hit?.tagName || 'nothing'));
           }
         }
       }
       return issues;
     }, controls);
-    assert.deepEqual(problems, [], room+' at '+width+' px');
+    assert.deepEqual(problems, [], room+' at '+viewport);
     const grid = page.locator('#depthGridMirror');
     await grid.focus();
     assert.equal(await page.evaluate(() => document.activeElement.id), controls[0]);
@@ -52,7 +58,8 @@ async function checkDepthToolbar(page, room) {
       if (id === 'depthFreeToggle') assert.ok(await page.locator('.depth-camera.free-cam').isVisible());
     }
     await page.locator('#bDepth').click();
-    console.log(room, width+' px depth toolbar in bounds and keyboard operable');
+    await fontStyle?.evaluate(style => style.remove());
+    console.log(room, viewport+' depth toolbar in bounds and keyboard operable');
   }
   await page.setViewportSize(original);
 }

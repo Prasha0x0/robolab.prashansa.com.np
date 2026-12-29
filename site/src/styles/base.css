@@ -228,6 +228,12 @@ footer {
 @media(max-width:700px){.spread{grid-template-columns:1fr;gap:1rem}.sample-row div{padding:.8rem .2rem}.sample-row dt{font-size:.68rem}.sample-row dd{font-size:clamp(.95rem,4.1vw,1.7rem)}.sample-row{margin:1.3rem 0}.mast{gap:.4rem;padding:.45rem 4%;flex-wrap:wrap;min-height:56px}.mast nav{width:auto;gap:.65rem;order:0}.mast button{font-size:.73rem;padding:.24em .4em}.mast .brand{gap:.25em}.mast .drive{font-size:.76rem;padding:.34rem .49rem}.mast .brand img{width:24px;height:24px}}
 .paper{max-width:1050px}.paper-leaf{padding:clamp(2rem,6vw,5rem) 0;border-bottom:3px double var(--line)}
 .paper-leaf>p{max-width:65ch}.paper-leaf :is(h2,h3){margin:1em 0 .3em}.paper h2{font-size:clamp(2.5rem,5vw,4.8rem)}.contributor-list a{display:block;border-bottom:1px solid var(--line);padding:.75rem 0}
+@media screen and (max-width:700px) {
+  .paper-leaf + .paper-leaf {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 900px;
+  }
+}
 @media print{.paper{padding:0;max-width:100%;color:black}.paper-leaf{border:0;padding:0;break-after:page}.paper-leaf:last-child{break-after:auto}.paper-leaf>p{max-width:none}.paper h1{font-size:36pt}.paper h2{font-size:25pt}.paper h3{font-size:16pt}.paper p{font-size:11pt;line-height:1.45}.paper .intro{font-size:16pt}.paper .sample-row{margin:1rem 0}.paper .sample-row dd{font-size:16pt}.paper .sample-row div{padding:.5rem}}
 .mast nav a{min-height:28px;display:inline-flex;align-items:center}
 
