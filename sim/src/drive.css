@@ -2,7 +2,7 @@
 #startup a {color:#95e4da}
 #panels,#touchDrive {display:none}
 @media(max-width:700px){
-  #top {gap:6px;padding:0 8px;left:5px;right:5px}
+  #top {gap:6px;padding-inline:8px;left:5px;right:5px}
   #top .chips,#top .logo span {display:none}
   #top .crumb {display:flex;gap:4px;font-size:11px;min-width:0;flex:1}
   #top .crumb span {flex:1;min-width:0}
