@@ -1,24 +1,35 @@
 ---
 import config from '../../site.config.mjs';
-import {rows,directions,selectionCount} from '../data/sample';
+import {directions} from '../data/sample';
+import csv from '../../../data/film/data.csv?raw';
+const [header,...lines]=csv.trim().split(/\r?\n/);
+const keys=header.split(',');
+const rows=lines.map(line=>{
+  const values=line.split(',');
+  return Object.fromEntries(keys.map((key,i)=>[key,values[i]]));
+});
+const depth=import.meta.glob<{depth:{valid_samples:number}}>(
+  '../../../data/film/depth/frames/*.json',{eager:true,import:'default'});
+const selectionCount=depth['../../../data/film/'+rows[0].patch_file].depth.valid_samples;
 import '../styles/film.css';
-import {rangeReading} from '../scripts/story-range';
+import ranges from '../scene/ranges.json';
+const frontAtStill=Math.min(...ranges.casts.at(-1)![0].filter((mm):mm is number=>mm!==null));
 const {film}=config;
 const {chapters}=film;
 ---
 <section id="film" aria-label="Reading the room, a 26-second film" tabindex="0">
 <div class="film-screen">
-  <div class="film-art" aria-hidden="true">
-    <picture class="film-poster"><source media="(max-width:650px)" srcset="/film/tall.webp"/><img src="/film/wide.webp" width="1440" height="900" fetchpriority="high" alt=""/></picture>
+  <div class="film-art" data-front={frontAtStill} aria-hidden="true">
+    <picture class="film-poster"><source media="(max-aspect-ratio:1/1)" srcset="/film/tall.webp"/><img src="/film/wide.webp" width="1440" height="900" fetchpriority="high" alt=""/></picture>
     <div class="film-stills"></div>
     <div class="instruments">
       <div class="measure" hidden><span>Front fan · nearest hit</span><b></b></div>
       <div class="depth-key" hidden><b>Modelled camera depth</b><span>Near · 0 m</span><i></i><span>3 m+ · Far</span></div>
       <div class="reveal" hidden>
-        <div class="capture"><img src={'/data/sample/'+rows[0].image} width={rows[0].img_w} height={rows[0].img_h} alt="" loading="lazy"/><span>Recorded camera<br/><b>Sample {rows[0].sample}</b></span></div>
+        <div class="capture"><img src={'/data/film/'+rows[0].image+'.webp'} width={rows[0].img_w} height={rows[0].img_h} alt="" loading="lazy"/><span>Recorded camera<br/><b>Sample {rows[0].sample}</b></span></div>
         <div class="ledger" hidden><p>Sample {rows[0].sample} <span>· Saved ranges in metres</span></p>
         <table><thead><tr><th class="sid">Sample</th><th class="frame-cell">Camera</th>{directions.map(d=><th>{d}</th>)}</tr></thead>
-        <tbody>{rows.slice(0,3).map(r=><tr><td class="sid">{r.sample}</td><td class="frame-cell"><img src={'/data/sample/'+r.image} width="64" height="32" loading="lazy" alt=""/></td>{directions.map(d=><td>{r['tof_'+d+'_m']||rangeReading(r,d)}</td>)}</tr>)}</tbody></table>
+        <tbody>{rows.slice(0,3).map(r=><tr><td class="sid">{r.sample}</td><td class="frame-cell"><img src={'/data/film/'+r.image+'.webp'} width="64" height="32" loading="lazy" alt=""/></td>{directions.map(d=><td>{Number(r['tof_'+d+'_m']).toFixed(3)}</td>)}</tr>)}</tbody></table>
         {selectionCount>0 && <p class="points-count">Depth returns <b>{selectionCount}</b></p>}</div>
       </div>
     </div>
@@ -36,9 +47,8 @@ const {chapters}=film;
     <div class="scrub"><label for="film-time">Film position</label>
     <input type="range" id="film-time" min="0" max={film.duration} step=".01" value="0" aria-valuetext="0 seconds, The circuit"/>
     <div class="marks" aria-hidden="true">{film.chapters.map(c=><span data-time={c.start}></span>)}</div></div>
-    <output for="film-time">The circuit</output><a href="#story">Skip to story ↓</a>
+    <output for="film-time">The circuit</output><details class="transcript"><summary>Read the film</summary><div class="reading" tabindex="0" role="region" aria-label="Film transcript">{chapters.map(c=><section><h2>{c.title}</h2><p>{c.reading}</p></section>)}</div></details><a href="#story">Skip to story ↓</a>
   </div>
 </div>
-<details class="transcript"><summary>Read the film</summary>{chapters.map(c=><section><h2>{c.title}</h2><p>{c.reading}</p></section>)}</details>
 </section>
 <script>import '../scripts/film';</script>

@@ -105,3 +105,67 @@ test('the raised survey has geometry from foreground to background in every stri
     assert.ok(Math.max(...column)-Math.min(...column)>1000);
   }
 });
+
+test('the rover stays above the portrait copy through the turn into the lens',async()=>{
+  const T=await import('three');
+  const {gunzipSync}=await import('node:zlib');
+  const parts=JSON.parse(gunzipSync(await readFile(new URL('../src/scene/rover.bin',import.meta.url))));
+  const {positionCamera}=await import('../src/scene/film-camera.mjs');
+  const {startX,travel,laneZ}=await import('../src/scene/track.mjs');
+  const corners=parts.map(part=>{
+    const box=new T.Box3();
+    for(const mesh of part.meshes){
+      for(let i=0;i<mesh.vertices.length;i+=3)
+        box.expandByPoint(new T.Vector3().fromArray(mesh.vertices,i).multiplyScalar(.0001));
+    }
+    return [box.min.x,box.max.x].flatMap(x=>[box.min.y,box.max.y].flatMap(y=>
+      [box.min.z,box.max.z].map(z=>new T.Vector3(x,y,z).add(new T.Vector3(...part.pivot)))));
+  }).flat();
+  const camera=new T.PerspectiveCamera(41,1,.005,50);
+  for(const aspect of [320/844,375/667,480/896,650/700,768/1024,1]){
+    for(let t=0;t<=14.75;t+=.25){
+      const f=frame(t),position=new T.Vector3(startX+travel*f.drive,.004,laneZ);
+      positionCamera(camera,position,f,aspect);
+      for(const corner of corners){
+        const {x,y}=corner.clone().add(position).project(camera);
+        assert.ok(Math.abs(x)<.97 && y>-.18 && y<.84,
+          `Rover bounds at ${t} s, aspect ${aspect}: (${x}, ${y})`);
+      }
+    }
+  }
+});
+
+test('the film uses three consecutive moving acquisitions with four valid ranges and matching depth', async () => {
+  const root = new URL('../../data/film/', import.meta.url);
+  const [heading, ...selected] = (await readFile(new URL('data.csv', root), 'utf8')).trim().split(/\r?\n/);
+  const [sourceHeading, ...source] = (await readFile(new URL('telemetry.csv', root), 'utf8')).trim().split(/\r?\n/);
+  assert.equal(sourceHeading, heading);
+  assert.equal(selected.length, 3);
+  const start = source.indexOf(selected[0]);
+  assert.ok(start >= 0);
+  assert.deepEqual(selected, source.slice(start, start + 3));
+  const keys = heading.split(',');
+  let previous;
+  for (const line of selected) {
+    const values = line.split(',');
+    const row = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
+    const frame = JSON.parse(await readFile(new URL(row.patch_file, root), 'utf8'));
+    assert.equal(frame.capture_id, row.frame_id);
+    assert.equal(frame.image, row.image);
+    assert.equal(frame.rgb_pixel_aligned, true);
+    assert.equal(row.image_source_frame_index, row.patch_source_frame_index);
+    assert.ok(frame.depth.valid_samples > 0 && Math.abs(Number(row.v_mps)) > .01);
+    assert.deepEqual([...(await readFile(new URL(row.image, root))).subarray(0, 8)], [137,80,78,71,13,10,26,10]);
+    for (const side of ['front','left','right','back']) {
+      assert.equal(row['tof_'+side+'_status'], 'ok');
+      const distance = Number(row['tof_'+side+'_m']);
+      assert.ok(distance >= .03 && distance <= 2);
+    }
+    if (previous) {
+      assert.equal(Number(row.sample), Number(previous.sample) + 1);
+      assert.ok(Number(row.sensor_sequence) > Number(previous.sensor_sequence));
+      assert.ok(Math.hypot(row.x_m - previous.x_m, row.y_m - previous.y_m) > .001);
+    }
+    previous = row;
+  }
+});

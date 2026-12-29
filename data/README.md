@@ -2,11 +2,13 @@
 
 Use [sample/data.csv](sample/data.csv) for the 119-column rows and [sample/index.json](sample/index.json) for the room, run ID and per-frame region measurements. The site build serves the contents of this directory’s sample folder at `/data/sample/`.
 
-The first obstacle-track row is the film observation. Its full depth payload is [sample/depth.json](sample/depth.json). The range median and optical-depth median describe different distances. Use `depth.summary.range.median_m` for the distance along a ray and `depth.summary.z_depth.median_m` for distance along the optical axis. Read the four ToF channels from the row and show their individual status when a distance is blank.
+The first obstacle-track row opens the track replay. Its full depth payload is [sample/depth.json](sample/depth.json). The range median and optical-depth median describe different distances. Use `depth.summary.range.median_m` for the distance along a ray and `depth.summary.z_depth.median_m` for distance along the optical axis. Read the four ToF channels from the row and show their individual status when a distance is blank.
 
 For replay, group rows by `run_id`, order them by `sim_time_s` and use that run’s first recorded timestamp as the local start. One frame ID joins the map position, RGB image, ToF observation, measured depth counts and the complete row. World x points east and y north. The camera image path is relative to the CSV. Preserve the elapsed time between saved frames.
 
 The apartment starts a separate simulation clock. Its [first depth frame](sample/apartment-depth.json) has a median range of 1.346 m on the crate. The first [track depth frame](sample/depth.json) has 96 hits and a median range of 0.471 m in the lower camera field. Recordings used the built-in camera, physics, sensors and ZIP exporter. The classic-loop rover was placed 0.42 m before the speed bumps and driven forward. The apartment rover was driven toward a crate placed ahead of its starting pose. Position, speed and depth come directly from the exports.
+
+The film uses [three consecutive observations](film/) from a separate moving track drive. Across samples 10–12, the front range decreased from 1.033 m to 0.826 m. All four sensors returned a distance in each row.
 
 ## Complete telemetry and depth
 

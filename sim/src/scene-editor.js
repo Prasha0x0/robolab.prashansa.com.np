@@ -10,7 +10,8 @@ if(typeof window!=='undefined')for(const type of ['pointerdown','pointermove','p
 
 export function initSceneEditor({scene,cam,renderer,panel,entries,onCommit,guard,status,onSelect=()=>{},onRemove=null,onUndoRemove=null,canUndoRemove=()=>false,ground=()=>0,previewOnly=false}){
   const ui=document.createElement('div');ui.className='card scene-editor';
-  ui.innerHTML=`<h3>Arrange your scene <span class="chip">NEW</span></h3>
+  const titleTag=previewOnly?'h2':'h3';
+  ui.innerHTML=`<${titleTag}>Arrange your scene <span class="chip">NEW</span></${titleTag}>
   <button id="sceneEdit" type="button" aria-pressed="false">Enable scene editing</button>
   <p class="mut">Edit existing furniture and added models. Enable, click a model, then drag a coloured handle. Drag empty space to orbit.</p>
   <label>Editable scene object<select id="sceneObject"></select></label>

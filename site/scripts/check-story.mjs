@@ -64,7 +64,7 @@ await withBrowser(async (origin, browser) => {
         );
       assert.deepEqual(
         Object.values(values),
-        records[index].map((value) => value || '—'),
+        records[index].map((value) => value || 'Not recorded'),
       );
     }
     await slider.fill('0');
@@ -83,6 +83,25 @@ await withBrowser(async (origin, browser) => {
     await strip.focus();
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(() => document.querySelector('.field-strip').scrollLeft > 0);
+    const filenames = await strip.locator('dd').evaluateAll(cells =>
+      cells.filter(cell => /\.(jpg|png|json|csv)$/i.test(cell.textContent))
+        .map(cell => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const box = cell.getBoundingClientRect();
+          return [...range.getClientRects()].every(r =>
+            r.left >= box.left - .5 && r.right <= box.right + .5 &&
+            r.top >= box.top - .5 && r.bottom <= box.bottom + .5);
+        }));
+    assert.ok(filenames.length && filenames.every(Boolean), 'All recording filenames wrap inside their cells');
+    await page.keyboard.press('End');
+    assert.ok(await strip.evaluate(el => {
+      const last = el.querySelector('.field-group:last-child dl > div:last-child');
+      const r = last.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && last.scrollWidth <= last.clientWidth;
+    }), 'Entire last field fits at the end of the strip');
+    await page.keyboard.press('Home');
+    assert.equal(await strip.evaluate(el => el.scrollLeft), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.locator('.mobile-menu summary').click();
     await page.locator('#theme-toggle').click();
@@ -94,6 +113,27 @@ await withBrowser(async (origin, browser) => {
     const bounds = await page.locator(selector).boundingBox();
     assert.equal(bounds.x, 0, selector);
     assert.equal(bounds.width, 1440, selector);
+  }
+  for (const width of [320, 375, 900, 1440]) {
+    await page.setViewportSize({width, height: 810});
+    const layout = await page.evaluate(() => {
+      const rail = document.querySelector('.story-book .plate');
+      const copy = rail.querySelectorAll('h2, figcaption, .study-scale');
+      const captures = document.querySelectorAll('.capture-screen');
+      return {
+        margins: [...copy].every(el => {
+          const r = el.getBoundingClientRect();
+          return r.left >= 20 && r.right <= innerWidth - 20;
+        }),
+        frames: [...captures].every(el => {
+          const r = el.getBoundingClientRect(), image = el.firstElementChild.getBoundingClientRect();
+          return Math.abs(r.height - r.width * 9 / 16) < 1 &&
+            Math.abs(r.top - image.top) < 1 && Math.abs(r.bottom - image.bottom) < 1;
+        }),
+      };
+    });
+    assert.ok(layout.margins, 'Rail captions and legend at '+width);
+    assert.ok(layout.frames, 'Gallery frame edges at '+width);
   }
   await page.setViewportSize({ width: 320, height: 667 });
   await page.goto(origin + '/lab/');

@@ -13,10 +13,15 @@ test('stable downloads, immutable assets and inline code', async t => {
     await mkdir(join(dist, section));
     await writeFile(join(dist, section, `${section}.pdf`), '%PDF');
   }
+  await mkdir(join(dist, 'data'));
+  await Promise.all(Array.from({length:110}, (_,i) => writeFile(join(dist,'data',i+'.csv'),'sample')));
   const index = join(dist, 'index.html');
   await writeFile(index, '<script src="/theme-init.js"></script>');
   await buildHeaders(dist, template);
   const output = await readFile(join(dist, '_headers'), 'utf8');
+  assert.ok(output.split('\n').filter(line=>line.startsWith('/')).length <= 100);
+  assert.match(output, /\/data\/\*\n  Cache-Control:/);
+  assert.match(output, /\/sim\/\*\n  ! Content-Security-Policy/);
   assert.match(output, /media-src 'self';/);
   assert.match(output, /\/paper\/paper\.pdf\n  Cache-Control: public, max-age=0, must-revalidate/);
   assert.match(output, /\/_astro\/\*\n  Cache-Control: public, max-age=31536000, immutable/);

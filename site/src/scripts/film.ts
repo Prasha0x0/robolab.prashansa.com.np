@@ -1,3 +1,6 @@
+import {filmLabels} from './film-labels';
+import {frame} from '../scene/timeline.mjs';
+import probeUrl from './graphics-probe.ts?worker&url';
 import config from '../../site.config.mjs';
 
 interface Scene {
@@ -17,6 +20,7 @@ declare global {
 }
 const root = document.querySelector<HTMLElement>('#film')!;
 const art = root.querySelector<HTMLElement>('.film-art')!;
+const fallbackLabels=filmLabels(art);
 const stills = art.querySelector<HTMLElement>('.film-stills')!;
 const button = root.querySelector<HTMLButtonElement>('[data-play]')!;
 const range = root.querySelector<HTMLInputElement>('#film-time')!;
@@ -79,7 +83,7 @@ let raf = 0,
   samples = 0,
   sampleTotal = 0,
   tier = 0;
-const phone = matchMedia('(max-width: 650px)');
+const phone = matchMedia('(max-aspect-ratio:1/1)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const scheme = matchMedia('(prefers-color-scheme:dark)');
 const dark = () =>
@@ -97,16 +101,17 @@ function loadStill(i: number) {
   const pending = stillLoads.get(i);
   if (pending) return pending;
   const { id } = chapters[i];
+  const imageId=i>=2 ? id+'-ground' : id;
   const picture = document.createElement('picture');
   const source = document.createElement('source');
   source.media = phone.media;
-  source.srcset = '/film/' + id + '-phone.webp';
+  source.srcset = '/film/' + imageId + '-phone.webp';
   picture.append(source);
   const img = new Image();
   img.alt = '';
   picture.append(img);
   stills.append(picture);
-  img.src = '/film/' + id + '.webp';
+  img.src = '/film/' + imageId + '.webp';
   const loaded = img.decode().then(() => {
     stillImages.set(i, img);
     updateCopy();
@@ -123,6 +128,7 @@ function updateCopy() {
     label.textContent = chapters[i].label;
   }
   if (fallback) {
+    fallbackLabels(frame(time),{front:Number(art.dataset.front)});
     void loadStill(i);
     const next = (i + 1) % chapters.length;
     const end = next === 0 ? duration : chapters[next].start;
@@ -204,6 +210,17 @@ async function build() {
   let replacement: Scene | undefined;
   let gl:WebGL2RenderingContext|null=null;
   try {
+    if (!capture && 'OffscreenCanvas' in window && 'Worker' in window) {
+      const software = await new Promise<boolean>(resolve=>{
+        const worker=new Worker(probeUrl,{type:'module'});
+        const finish=(result:boolean)=>{clearTimeout(limit);worker.terminate();resolve(result);};
+        const limit=setTimeout(()=>finish(false),2000);
+        worker.onmessage=event=>finish(event.data===true);
+        worker.onerror=()=>finish(false);
+      });
+      if(software)throw Error('Software renderer');
+      if(ticket!==generation || !active())return;
+    }
     gl = fresh.getContext('webgl2',{antialias:true,alpha:false,failIfMajorPerformanceCaveat:!capture,powerPreference:'low-power'});
     if (!gl) throw Error('WebGL unavailable');
     const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -314,6 +331,13 @@ function toggle() {
   document.dispatchEvent(new CustomEvent('site:film-pause', { detail: paused }));
 }
 button.addEventListener('click', toggle);
+const transcript=root.querySelector<HTMLDetailsElement>('.transcript')!;
+transcript.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && transcript.open){
+    transcript.open=false;
+    transcript.querySelector('summary')?.focus();
+  }
+});
 document.addEventListener('keydown', (e) => {
   if (!visible || e.ctrlKey || e.metaKey || e.altKey) return;
   const pageFocus = e.target === document.body || e.target === document.documentElement;

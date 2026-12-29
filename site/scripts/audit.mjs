@@ -110,7 +110,6 @@ if (parts.includes('lighthouse')) {
           await page.evaluate(() => document.fonts.ready);
           if (parts.includes('axe')) {
             const { violations } = await new AxeBuilder({ page })
-              .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
               .analyze();
             if (violations.length) await report('axe-' + theme, violations);
             assert.deepEqual(
@@ -180,7 +179,7 @@ if (parts.includes('lighthouse')) {
                 await input.getAttribute('aria-valuetext'),
                 new RegExp(chapter.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
               );
-              const img = page.locator('.film-stills img[src="/film/' + chapter.id + '.webp"]');
+              const img = page.locator('.film-stills img[src="/film/' + chapter.id + '-ground.webp"]');
               assert.ok(
                 await img.evaluate(async (i) => {
                   await i.decode();

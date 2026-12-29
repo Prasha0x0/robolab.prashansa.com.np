@@ -13,10 +13,10 @@
       "src": "/captures/crate-depth.mp4",
       "poster": "/captures/crate-depth.webp",
       "width": 640,
-      "height": 480,
+      "height": 360,
       "duration_s": 4,
       "caption": "As the rover approaches the crate, its outline expands and the median range falls from 1.35 m to 0.03 m.",
-      "source": "Apartment recording, 12 RGB frames with the crate selection outline and hit coordinates from each corresponding depth payload. Distances are the measured region medians."
+      "source": "Apartment recording, 12 RGB frames with the crate selection outline and hit coordinates from each corresponding depth payload. Distances are the measured region medians. The 16:9 frame crops 60 pixels from each horizontal edge of the 640 × 480 image."
     },
     {
       "src": "/captures/apartment-walk.mp4",
@@ -41,14 +41,14 @@
     {
       "src": "/captures/track-simulator.webp",
       "width": 1440,
-      "height": 900,
+      "height": 810,
       "caption": "The classic obstacle track places four speed bumps and a raised bridge inside the same hall."
     },
     {
       "src": "/captures/depth-tool.webp",
       "width": 1440,
-      "height": 900,
-      "caption": "The depth tool marks the crate in the robot camera and reports range and optical depth for the selected surface."
+      "height": 810,
+      "caption": "A checked rectangle on a wooden crate measures its surface in the track rover’s live camera."
     }
   ]
 }

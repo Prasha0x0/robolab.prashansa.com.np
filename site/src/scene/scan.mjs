@@ -122,7 +122,7 @@ export function makeScan(room,survey) {
   function draw(renderer,camera,f,height,compact){
     const enter=ease(f.t,15.7,16.55);
     if(!enter || f.fold===1)return;
-    fold.value=f.fold;anchor.value.set(compact?0:.42,.02);
+    fold.value=f.fold;anchor.value.set(compact?0:.42,compact?.38:.02);
     strength.value=enter*(1-ease(f.fold,.75,1));
     onboard.uniforms.alpha.value=enter*(1-.44*f.lift)*(1-f.fold);
     lifted.uniforms.alpha.value=ease(f.lift,.04,.72)*.93*(1-f.fold);

@@ -55,7 +55,7 @@ for (const replay of document.querySelectorAll<HTMLElement>('[data-replay]')) {
     const depth = replay.querySelector<HTMLElement>('[data-depth]')!;
     depth.hidden = !frame.depth;
     depth.textContent = frame.depth;
-    cells.forEach((el) => (el.textContent = frame.values[Number(el.dataset.field)] || '—'));
+    cells.forEach((el) => (el.textContent = frame.values[Number(el.dataset.field)] || 'Not recorded'));
   }
   const jump = (index: number) => {
     slider.value = String(index);
@@ -103,6 +103,16 @@ for (const replay of document.querySelectorAll<HTMLElement>('[data-replay]')) {
     if (document.documentElement.hasAttribute('data-still')) stop();
   });
   const strip = replay.querySelector<HTMLElement>('.field-strip')!;
+  strip.addEventListener('keydown', (event) => {
+    const step = Math.min(strip.clientWidth * .8, 220);
+    const positions: Record<string, number> = {
+      Home: 0, End: strip.scrollWidth,
+      ArrowLeft: strip.scrollLeft - step, ArrowRight: strip.scrollLeft + step,
+    };
+    if (!Object.hasOwn(positions, event.key)) return;
+    event.preventDefault();
+    strip.scrollTo({left: positions[event.key], behavior: 'instant'});
+  });
   let start = 0,
     offset = 0;
   strip.addEventListener('pointerdown', (event) => {

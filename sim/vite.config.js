@@ -19,8 +19,12 @@ export default {
     },
   }],
   worker: {format: 'es', rollupOptions: sharedPhysics},
-  build: {rollupOptions: {
-    ...sharedPhysics,
-    input: ['index.html', 'verification.html', 'research.html', 'showroom.html', 'motion.html', 'test-lab.html'],
-  }},
+  build: {
+    // Preserve the simulator's browser targets from Vite 5.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+    rollupOptions: {
+      ...sharedPhysics,
+      input: ['index.html', 'verification.html', 'research.html', 'showroom.html', 'motion.html', 'test-lab.html'],
+    },
+  },
 };

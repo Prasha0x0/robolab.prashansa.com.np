@@ -31,6 +31,7 @@ try {
       human_downloads: performance.getEntriesByType('resource').filter(r=>r.name.includes('/humans/')&&r.name.endsWith('.glb')).length,
     }));
     console.log(mobile ? 'Apartment' : 'Track', metrics);
+    assert.equal(await page.locator('input[type=password]').count(),0);
     assert.equal(metrics.human_downloads,0);
     assert.ok(metrics.resource_bytes < 12000000);
     assert.equal(await page.locator('#envSel').inputValue(), mobile ? 'apartment' : 'track');
@@ -53,12 +54,22 @@ try {
       console.log('Record after drive');
       await page.locator('#bRec').click();
       await page.waitForFunction(() => /[1-9]\d*\s*(img|image|frame)/i.test(document.getElementById('rst').textContent));
+      await page.waitForFunction(() => {
+        const match = document.querySelector('#recChip').textContent.match(/REC ([\d.]+) s sim/);
+        return match && Number(match[1]) >= 10.5;
+      }, null, {timeout: 480000});
       console.log('Export recording');
       const download = page.waitForEvent('download');
       await page.locator('#bExp').click();
       const zip = await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});
       for (const path of ['data.csv','metadata.json','quality.json','manifest.json']) assert.ok(zip.file(path),path);
       assert.equal(JSON.parse(await zip.file('metadata.json').async('string')).operator,'field-study');
+      const [header,...samples]=(await zip.file('data.csv').async('string')).trim().split(/\r?\n/);
+      const timeIndex=header.split(',').indexOf('sim_time_s');
+      const time=row=>Number(row.split(',')[timeIndex]);
+      const span=time(samples.at(-1))-time(samples[0]);
+      assert.ok(span>=10,'CSV should span ten simulation seconds');
+      console.log('Exported',samples.length,'rows spanning',span.toFixed(3),'simulation seconds');
       assert.ok(zip.file(/^images\/.+\.(png|jpg)$/i).length);
     }
     assert.deepEqual(errors,[]);

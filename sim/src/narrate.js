@@ -13,7 +13,7 @@ export function initNarrate({scene,robot,path,zone,blocker,manual,log}){
  const save=()=>{try{localStorage.setItem('rsw_narr',JSON.stringify(S))}catch(e){}};
 
  // UI: caption over the 3D view + a log card on the Live tab
- const cap=document.createElement('div');cap.id='narr';document.body.append(cap);
+ const cap=document.createElement('div');cap.id='narr';$('simScene').append(cap);
  const card=document.createElement('div');card.className='card';card.innerHTML='<h3>Bot narration <small><label><input id="nShow" type="checkbox"> captions</label> <label><input id="nSpeak" type="checkbox"> speak</label></small></h3><div id="nList" class="mut">Waiting for the robot…</div>';
  $('t-live').prepend(card);$('nShow').checked=S.show;$('nSpeak').checked=S.speak;
  $('nShow').onchange=e=>{S.show=e.target.checked;cap.hidden=!S.show;save()};$('nSpeak').onchange=e=>{S.speak=e.target.checked;if(!S.speak)speechSynthesis.cancel();save()};cap.hidden=!S.show;

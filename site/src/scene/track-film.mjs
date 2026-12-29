@@ -1,17 +1,16 @@
 import * as T from 'three';
 import {makeScan} from './scan.mjs';
-import {scanEye,scanTarget} from './scan-camera.mjs';
+import {positionCamera} from './film-camera.mjs';
 import {applySurfaces} from './surfaces.mjs';
 import {makeRover} from './rover.mjs';
 const DEFAULTS={radius:.0675};
-import {frame,ease} from './timeline.mjs';
+import {frame} from './timeline.mjs';
 import {buildTrack,laneZ,startX,travel} from './track.mjs';
 import samples from './ranges.json';
 import meta from '../../../data/sample/metadata.json';
 
 const navy = 0x0a1928;
 const vec = (x,y,z) => new T.Vector3(x,y,z);
-const mix = T.MathUtils.lerp;
 export function createScene(canvas, {parts,images,survey,onFrame}) {
   const renderer = new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
@@ -77,41 +76,17 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
     return {mount,index,lines,hits};
   });
 
-  const shortLandscape=matchMedia('(max-width:650px) and (max-height:450px) and (min-aspect-ratio:3/2)');
   let w=1,h=1,lastTime=0;
   function seek(seconds) {
     lastTime=seconds;
-    const f=frame(seconds), compact=w<=650 && !shortLandscape.matches, aspect=w/h;
-    const active=f.wake*(1-f.return), approach=f.approach*(1-f.return);
+    const f=frame(seconds), compact=w<=h, aspect=w/h;
+    const active=f.wake*(1-f.return);
     rover.position.set(startX+travel*f.drive*(1-f.return),.004,laneZ);
     wheels.forEach(wheel=>wheel.rotation.z=-travel*f.drive*(1-f.return)/DEFAULTS.radius);
     lamp.scale.setScalar(.72+.28*active);
     lampLight.intensity=.055+.13*active;
     key.intensity=1.45+.65*active; rim.intensity=2.7-.40*active;
-    const target=rover.position.clone().add(vec(.025,.11,0));
-    const extra=Math.max(1,1.4/aspect);
-    const rangeFraming=1+ease(f.t,8.45,9.9)*(.37+.66*(1-f.drive));
-    const openingAim=vec(startX+.015,.105,laneZ);
-    const wide=openingAim.clone().add(vec(.37,.36,-.62).multiplyScalar(extra));
-    const low=target.clone().add(vec(.95,.82,-1.08));
-    const close=target.clone().add(vec(.24,.32,-.49).multiplyScalar(extra*rangeFraming));
-    const eye=wide.clone().lerp(low,ease(f.t,0,2.8)).lerp(close,ease(f.t,2.6,5.5));
-    const aim=openingAim.clone().lerp(target,approach);
-    // Swing past the flank into the onboard lens. At the cut the point grid uses
-    // this same lens position and field of view.
-    const optical=f.optical*(1-f.return);
-    eye.lerp(target.clone().add(vec(-.32,.19,-.38)),ease(f.t,14,14.8));
-    eye.lerp(rover.position.clone().add(vec(.133,.1725894-.004,0)),ease(f.t,14.65,15.7));
-    aim.lerp(eye.clone().add(vec(1,0,0)),optical);
-    if(f.lift>0){
-      eye.fromArray(scanEye(f.lift,compact?Math.min(1.14,extra):1));
-      aim.fromArray(scanTarget);
-    }
-    eye.lerp(wide,f.return);aim.lerp(openingAim,f.return);
-    camera.position.copy(eye); camera.lookAt(aim);
-    camera.fov=mix(mix(41,70,optical),49,f.lift*(1-f.return)); camera.aspect=aspect; camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8]-=(compact?.12:.40)*(1-optical*(1-f.lift));
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
+    const optical=positionCamera(camera,rover.position,f,aspect);
     rover.visible=optical<.96 || (f.lift>.5 && f.fold===0);
     const tick=Math.min(15,Math.max(0,Math.floor((f.t-9)*4)));
     const tickX=startX+travel*frame(9+tick/4).drive;
@@ -139,10 +114,10 @@ export function createScene(canvas, {parts,images,survey,onFrame}) {
       });
       hits.geometry.setDrawRange(0,count); vertices.needsUpdate=dots.needsUpdate=true;
     }
-    if(f.fold===0 || f.return>0)renderer.render(scene,camera);
+    if(compact || f.fold===0 || f.return>0)renderer.render(scene,camera);
     else {renderer.setClearColor(navy);renderer.clear();}
     scan.draw(renderer,camera,f,h,compact);
-    canvas.style.opacity=String(f.return>0?f.return:1);
+    canvas.style.opacity=String(!compact && f.return>0?f.return:1);
     onFrame(f,{front});
   }
   function pointerRay(clientX,clientY){

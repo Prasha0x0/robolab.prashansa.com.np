@@ -93,10 +93,17 @@ await withBrowser(
       const representative=[0,7.5,12.85,18.8,22.1,23.95];
       for (const [i,c] of film.chapters.entries()) {
         await save(representative[i],1200,750,'film/'+c.id+'.webp');
-        await save(representative[i],480,440,'film/'+c.id+'-phone.webp');
+        await save(representative[i],480,896,'film/'+c.id+'-phone.webp');
+        if(i>=2){
+          const instruments=page.locator('.instruments');
+          await instruments.evaluate(el=>el.hidden=true);
+          await save(representative[i],1200,750,'film/'+c.id+'-ground.webp');
+          await save(representative[i],480,896,'film/'+c.id+'-ground-phone.webp');
+          await instruments.evaluate(el=>el.hidden=false);
+        }
       }
       await save(film.poster.wide, 1440, 900, 'film/wide.webp');
-      await save(film.poster.tall, 480, 440, 'film/tall.webp');
+      await save(film.poster.tall, 480, 896, 'film/tall.webp');
       await save(film.poster.og, 1200, 630, 'og.png');
       await page.locator('.instruments').evaluate(el=>el.hidden=true);
       await save(15.7,960,600,'film/lens.webp');

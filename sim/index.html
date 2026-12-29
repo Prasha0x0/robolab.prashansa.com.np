@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>RoboLab – Indoor Robot Dataset Studio</title>
 <!-- System fonts keep the local build free from external font requests. --></head>
 <body>
-<header id="top"><div class="logo"><span>🤖</span><div><b>RoboLab</b><small>RoboLab V15.10.22 r74 · track editor</small></div></div>
-<div class="crumb">Environment <select id="envSel"><option value="apartment">Apartment + S-Corridor</option><option value="track">Obstacle Track</option></select></div><div class="chips"><span class="chip" id="recChip">○ idle</span><span class="chip mode" id="modeChip">CRUISING</span><span class="chip" id="batChip">🔋 100%</span><span class="chip" id="fpsChip">-- fps</span></div>
+<header id="top"><div class="logo"><span>🤖</span><div><h1>RoboLab</h1><small>RoboLab V15.10.22 r74 · track editor</small></div></div>
+<div class="crumb"><span><label for="envSel">Environment</label> <select id="envSel"><option value="apartment">Apartment + S-Corridor</option><option value="track">Obstacle Track</option></select></span></div><div class="chips"><span class="chip" id="recChip">○ idle</span><span class="chip mode" id="modeChip">CRUISING</span><span class="chip" id="batChip">🔋 100%</span><span class="chip" id="fpsChip">-- fps</span></div>
 <button id="panels" aria-controls="side" aria-expanded="false">Panels</button></header>
 <nav id="dock"><button id="bPause" title="Pause / resume robot" class=""><i>⏯</i><b>Pause</b></button><button id="bRec" title="Start / stop recording" class=""><i>⏺</i><b>Record</b></button><button id="bShot" title="Save camera frame" class=""><i>📷</i><b>Snapshot</b></button><button id="bExp" title="Export dataset zip" class=""><i>⬇</i><b>Export</b></button><button id="bClr" title="Clear recorded data" class=""><i>🗑</i><b>Clear</b></button><hr><button id="bIso" title="Orbit view" class="on"><i>🧭</i><b>Orbit</b></button><button id="bTop" title="Top-down view" class=""><i>▦</i><b>Top</b></button><button id="bDrive" title="Drive the robot with arrow keys (M)"><i>🕹</i><b>Drive</b></button><button id="bHuman" title="Control a human (H)"><i>🚶</i><b>Human</b></button><button id="bFollow" title="Follow robot" class=""><i>🎯</i><b>Follow</b></button><button id="bChase" title="Chase view: the camera follows behind the robot and turns with it; walls never hide it (G)"><i>🎬</i><b>Chase</b></button><button id="bCam" title="Bot cam: full-screen view from the robot camera (B)"><i>🎥</i><b>Bot cam</b></button><hr><button id="bPath" title="Show path" class="on"><i>〰</i><b>Path</b></button><button id="bLidar" title="Show ToF beams + FOV" class="on"><i>📡</i><b>Sensors</b></button></nav>
-<aside id="side">
+<aside id="side" aria-labelledby="simControlsTitle"><h2 id="simControlsTitle" class="visually-hidden">Simulator controls</h2>
 <div class="card cam"><h3>Front camera <span class="chip" id="camres">1920×1080</span></h3><div id="camf"><span>FRONT CAM · 70° FOV</span></div></div>
 <div class="tabs"><button data-t="live" class="on">Live</button><button data-t="build">Build</button><button data-t="data">Dataset</button><button data-t="light">Lights</button><button data-t="set">Settings</button><button data-t="physics">Physics</button><button data-t="research">Research</button><button data-t="visual">Visuals</button><button data-t="tests" hidden>Tests</button></div>
 <section id="t-live" class="pane on">
@@ -24,7 +24,7 @@
 
 <div class="roll"><button id="bRoll" title="Roll the selected ball, bottle or can away from the camera">🎳 Roll selected</button><label title="Push impulse: the same push moves a light object faster than a heavy one">Push <input id="nPush" type="range" min="0.05" max="3" step="0.05" value="0.6"> <b id="nPushT">0.60 N·s</b></label></div><p class="mut">Click an object to select it, then press Roll. Walking into a ball as the human kicks it.</p><label class="chk"><input id="pAvoid" type="checkbox" checked> Route avoidance: brake before objects (70 cm)</label></div>
 <div class="card"><h3>Path editor</h3><p class="mut">Press <b>Draw</b>, click the floor to add waypoints, then <b>Apply path</b>. Dragging still orbits the camera.</p><div class="btns"><button id="bDraw">✏ Draw</button><button id="bUndo">↶ Undo</button><button id="bFinish">✔ Apply path</button><button id="bDefault">Default route</button><button id="bSavePath">💾 Save</button><button id="bLoadPath">📂 Load</button></div><label class="chk"><input id="pLoop" type="checkbox" checked> Loop path</label><div class="kv"><span>Waypoints</span><b id="wpN">0</b></div></div></section>
-<section id="t-data" class="pane"><div class="card"><h3>Recording <span class="chip" id="rst">0 rows · 0 imgs</span></h3><p class="mut">Press <b>Record</b> in the left dock. Set telemetry rate and image interval in Settings. Image default: 5 Hz. Select a depth region to record fresh patch measurements for each image; image_frames.csv links image filenames to telemetry, ToF timing and patch depth. Images are captured at the next recorded sample; actual capture timestamps and missed samples are exported. Export gives <code>data.csv</code> (expanded CSV, separated inputs and ground truth, quality report and replay), <code>metadata.json</code> and images.</p></div>
+<section id="t-data" class="pane"><div class="card"><h3>Recording <span class="chip" id="rst">0 rows · 0 images</span></h3><p class="mut">Press <b>Record</b> in the left dock. Set telemetry rate and image interval in Settings. Image default: 5 Hz. Select a depth region to record fresh patch measurements for each image; image_frames.csv links image filenames to telemetry, ToF timing and patch depth. Images are captured at the next recorded sample; actual capture timestamps and missed samples are exported. Export gives <code>data.csv</code> (expanded CSV, separated inputs and ground truth, quality report and replay), <code>metadata.json</code> and images.</p></div>
 <div class="card"><h3>Live log</h3><div class="scroll"><table><thead><tr><th>t</th><th>mode</th><th>v</th><th>PWM L</th><th>PWM R</th><th>F</th><th>L</th><th>R</th><th>B</th></tr></thead><tbody id="tbody"></tbody></table></div></div><div class="card"><h3>Language comments <small>auto-written for critical events</small></h3><div id="evlog"></div></div></section>
 <section id="t-light" class="pane"></section>
 <section id="t-physics" class="pane"></section><section id="t-research" class="pane"></section><section id="t-visual" class="pane"></section><section id="t-tests" class="pane"></section>
@@ -39,7 +39,7 @@
 <label>Robot speed <select id="sSpeed"><option value="0.0025">slow</option><option value="0.005" selected>normal</option><option value="0.01">fast</option><option value="0.02">very fast</option></select></label>
 <button id="bDir">📁 Save to folder</button></div></section>
 </aside>
-<div id="tof" hidden></div><div id="toast"></div>
+<main id="simScene" aria-label="Robot simulation"><div id="tof" hidden></div><div id="toast"></div>
 <div id="startup" role="status">Opening simulator…</div>
 <div id="touchDrive" aria-label="Drive controls" role="group">
 <span>Full studio controls work best on desktop.</span>
@@ -48,4 +48,5 @@
 <button type="button" data-key="ArrowDown" aria-label="Reverse">↓</button>
 <button type="button" data-key="ArrowRight" aria-label="Turn right">→</button>
 </div>
+</main>
 <script type="module" src="/src/boot.js"></script></body></html>

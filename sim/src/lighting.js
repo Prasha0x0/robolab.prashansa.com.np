@@ -46,7 +46,7 @@ export function initLighting({scene,renderer,cam,sun,bulbs,envKey,toast,actor,on
  let hour=S.min/60,day=1,dark=null,envT=0,shade=0;const envMats=new Set();
 
  // ----- UI: Lights tab + header chip -----
- $('t-light').innerHTML=`<div class="card"><h3>Time of day <span class="chip" id="lPer">--</span></h3><div class="tod"><b id="lTime">--:--</b><input id="lSlide" type="range" min="0" max="1439" step="5"></div>
+ $('t-light').innerHTML=`<div class="card"><h3>Time of day <span class="chip" id="lPer">--</span></h3><div class="tod"><b id="lTime">--:--</b><input id="lSlide" type="range" aria-label="Time of day" min="0" max="1439" step="5"></div>
 <label>Clock <select id="lMode"><option value="real">Real time (this device)</option><option value="manual">Manual (use the slider)</option><option value="fast">Fast (set your own speed)</option></select></label>
 <div id="lFast" class="lfast">1 day lasts <input id="lDayN" type="number" min="0.1" step="0.5"> <select id="lDayU"><option value="s">seconds</option><option value="min">minutes</option><option value="h">hours</option></select></div>
 <div class="kv"><span>Daylight</span><b id="lDay">--</b></div><div class="kv"><span>Sun elevation</span><b id="lSun">--</b></div></div>

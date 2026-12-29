@@ -8,7 +8,7 @@ const out=resolve(values.out??'reports/review');
 await mkdir(out,{recursive:true});
 const shots=[
  [0,'The circuit'],[3.2,'Along the stripe'],[7.2,'Power on'],
- [10.5,'Four fans'],[13,'First return'],[14.85,'At the lens'],
+ [10.5,'Four fans'],[13,'First return'],[14.5,'At the lens'],
  [16.55,'Depth rises'],[18.8,'Near and far'],[20.2,'Track camera'],
  [22.1,'One row'],[23.95,'Three samples'],[25.88,'The return']
 ];
@@ -47,13 +47,13 @@ await withBrowser(async(origin,browser)=>{
  const plates=[];
  for(const [path,title] of [['/','Track film'],['/lab/','Range lab'],['/lab/#captures','Capture viewer'],['/paper/','Technical paper'],['/about/','Contributors'],['/sim/','Simulator'],['/404','Missing page']]){
    const pair=[];
-   for(const mobile of [false]){
+   for(const mobile of [false,true]){
      await page.setViewportSize(mobile?{width:375,height:720}:{width:1152,height:720});
      await page.goto(origin+(path==='/'?'/?film=12.85':path));
      await page.evaluate(()=>document.fonts.ready);
      if(path==='/'){await page.waitForFunction(()=>window.__film);await page.evaluate(()=>window.__film.seek(12.85));}
      if(path==='/sim/')await page.waitForFunction(()=>!document.querySelector('#startup')&&document.querySelector('#bDrive')?.classList.contains('on'),{},{timeout:120000});
-     pair.push({image:await page.screenshot(),w:mobile?263:806,h:504,label:title+' · '+(mobile?'Phone':'Desktop')});
+     pair.push({image:await page.screenshot({style:'#fpsChip { display: none !important; }'}),w:mobile?263:806,h:504,label:title+' · '+(mobile?'Phone':'Desktop')});
    }
    plates.push(pair);
  }

@@ -58,8 +58,12 @@ export async function buildHeaders(dist, template) {
   const policy = base.replace(cache + '\n', '').replace(
     "script-src 'self';", ["script-src 'self'", ...[...hashes].sort()].join(' ') + ';',
   );
-  const rules = [...paths].sort().map(url => `${url}\n${cache}\n`);
-  await writeFile(path.join(dist, '_headers'), [policy, ...rules, '/sim/*\n  ! Content-Security-Policy\n  Content-Security-Policy: '+simulatorPolicy+'\n'].join('\n'), 'utf8');
+  // Stable media share one cache policy per directory. A separate rule per
+  // recording file can exhaust the host's 100-rule budget.
+  const cachePaths = new Set([...paths].map(url =>
+    url.replace(/^\/(captures|data|film|fonts)\/.+$/, '/$1/*')));
+  const rules = [...cachePaths].sort().map(url => `${url}\n${cache}\n`);
+  await writeFile(path.join(dist, '_headers'), [policy, '/sim/*\n  ! Content-Security-Policy\n  Content-Security-Policy: '+simulatorPolicy+'\n', ...rules].join('\n'), 'utf8');
 }
 
 if (import.meta.main) {

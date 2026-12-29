@@ -4,8 +4,10 @@
 @media(max-width:700px){
   #top {gap:6px;padding:0 8px;left:5px;right:5px}
   #top .chips,#top .logo span {display:none}
-  #top .crumb {display:flex;font-size:0;min-width:0;flex:1}
-  #envSel {max-width:100%;font-size:13px}
+  #top .crumb {display:flex;gap:4px;font-size:11px;min-width:0;flex:1}
+  #top .crumb span {flex:1;min-width:0}
+  #top .crumb label {display:block}
+  #top .crumb select {max-width:100%;font-size:12px;margin-left:0!important}
   #panels {display:block}
   body:not(.panels-open) #side,.panels-open #touchDrive {display:none}
   #touchDrive {position:fixed;z-index:6;bottom:12px;right:12px;display:grid;grid-template-columns:repeat(3,46px);gap:4px}
@@ -13,4 +15,6 @@
   #touchDrive button {height:44px;touch-action:none;user-select:none;background:#153047;color:white;font-size:20px}
   #touchDrive [data-key="ArrowUp"] {grid-column:2}
   #touchDrive [data-key="ArrowLeft"] {grid-column:1}
+  #top .chips:has(#recChip:is(.on,.packaging)) {display:block;position:absolute;top:100%;left:0}
+  #top .chips > :not(#recChip) {display:none}
 }

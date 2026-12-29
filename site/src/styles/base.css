@@ -262,3 +262,5 @@ footer {
 }
 @media print { .mast,.mast.over-film { display:none; } }
 .sample-row dd { white-space: normal; }
+
+@media(min-width:701px){.about .spread{grid-template-columns:minmax(max-content,1fr) minmax(0,1.2fr)}}

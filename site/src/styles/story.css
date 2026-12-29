@@ -11,7 +11,7 @@
 .story-intro h2 { max-width: 18ch; }
 .sim-gallery figure { margin: 0; }
 .capture-screen { background: #112639; }
-.capture-screen :is(img,video) { width: 100%; height: auto; object-fit: contain; display: block; }
+.capture-screen :is(img,video) { width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; display: block; }
 .sim-gallery figcaption {
   display: flex; flex-wrap: wrap; gap: .35rem 1.5rem;
   border-bottom: 1px solid var(--line); padding: 1rem var(--gutter);
@@ -75,6 +75,10 @@
   .sim-gallery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--line); }
   .sim-gallery figure { display:flex; flex-direction:column; background:var(--paper); }
   .sim-gallery figure:first-child,.sim-gallery figure:last-child:nth-child(even) { grid-column:1/-1; }
-  .sim-gallery .capture-screen { flex:auto; display:grid; align-items:center; }
+  .sim-gallery .capture-screen { flex: none; }
   .sim-gallery figure:not(:first-child) figcaption { padding-inline:clamp(1rem,2vw,2rem); }
 }
+
+.story-book .plate { padding-inline: var(--gutter); }
+.field-group dl > div { flex: 0 0 auto; max-width: calc(100vw - 2 * var(--gutter)); }
+.field-group:last-child { padding-inline-end: var(--gutter); }

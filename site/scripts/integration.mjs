@@ -102,6 +102,41 @@ await withBrowser(async (origin,browser)=>{
         copy.top>=document.querySelector('.mast').getBoundingClientRect().bottom;
     }),width+' × '+height+' film copy clearance');
   }
+  for(const variant of ['0','stills']){
+    await page.goto(origin+'/?film='+variant);
+    await page.waitForFunction(()=>window.__film);
+    for(const [width,height] of [[320,568],[375,667],[390,844],[650,700],[768,1024],[568,320],[844,390],[1440,900]]){
+      await page.setViewportSize({width,height});
+      for(const [time,count] of [[22.1,1],[23.25,2],[23.5,3],[23.25,2]]){
+        await page.evaluate(t=>window.__film.seek(t),time);
+        const problem=await page.evaluate(({count,time})=>{
+          const rect=q=>document.querySelector(q).getBoundingClientRect();
+          const inside=r=>r.width>0 && r.left>=-.5 && r.top>=0 && r.right<=innerWidth+.5 && r.bottom<=innerHeight+.5;
+          const art=rect('.film-art'),copy=rect('.film-copy'),bar=rect('.transport');
+          if(art.width!==innerWidth || art.height!==innerHeight)return 'film area';
+          if(!inside(copy) || copy.bottom>bar.top || copy.top<rect('.mast').bottom)return 'caption';
+          if(!inside(rect('.transport output')) || !inside(rect('.transcript summary')))return 'controls';
+          if(document.querySelector('.transport output').textContent!==(time<23?'From the recording':'The log'))return 'chapter';
+          const rows=[...document.querySelectorAll('.ledger tbody tr')].filter(row=>row.getClientRects().length);
+          if(rows.length!==count)return 'visible row count';
+          const ledger=rect('.ledger');
+          if(!inside(ledger) || ledger.top<rect('.mast').bottom ||
+             (ledger.left<copy.right && ledger.bottom>copy.top && ledger.top<copy.bottom))return 'ledger';
+          for(const row of rows)for(const cell of row.cells)if(!inside(cell.getBoundingClientRect()))return 'ledger cell';
+          return '';
+        },{count,time});
+        assert.equal(problem,'',variant+' '+width+' × '+height+' at '+time+' s: '+problem);
+      }
+    }
+    const summary=page.locator('.transport .transcript summary');
+    await summary.focus();await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.transcript').evaluate(el=>el.open),true);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('.reading').evaluate(el=>el===document.activeElement),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await summary.evaluate(el=>el===document.activeElement && !el.parentElement.open),true);
+  }
+  await page.goto(origin+'/?film=0');await page.waitForFunction(()=>window.__film);
   await page.setViewportSize({width:1152,height:720});
   await page.evaluate(()=>window.__film.seek(12.85));
   const initial=await page.locator('.measure b').textContent();

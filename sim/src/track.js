@@ -1,3 +1,4 @@
+import {elapsedIntervals} from './recording-clock.js';
 import {saveCameraSnapshot} from './camera-snapshot.js';
 import {initResolution} from './capture-resolution.js';
 import {addCaster} from './caster-model.js';
@@ -58,7 +59,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 const frameProfiler=new FrameProfiler();
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
-document.body.prepend(renderer.domElement);
+document.getElementById('simScene').prepend(renderer.domElement);
 const cam=new THREE.PerspectiveCamera(50,1,0.1,100);
 let PW=240,PH=150;function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
@@ -678,13 +679,25 @@ function doGrab(){const W=CAP.w,H=CAP.h;if(!hdRT||hdRT.width!==W||hdRT.height!==
  rcam.aspect=PW/PH;rcam.updateProjectionMatrix();
  g2.width=W;g2.height=H;const id=g2x.createImageData(W,H);for(let y=0;y<H;y++)id.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);const shot=snapshotRequest,shotTask=LAB.processImage(id,shot?.image||pendNm,shot?{snapshotCapture:context=>VIS.captureDepthSnapshot(context)}:{});g2x.putImageData(id,0,0);
  const cb=grabCb,captureName=pendNm;grabCb=null;pendNm=null;snapshotRequest=null;LAB.encode(g2,b=>cb(b,shotTask),shot?null:captureName,CAP.mime)}
-function stat(){$('rst').textContent=rows.length+' rows · '+imgs.length+' imgs \u00b7 '+evts.length+' events'}
+let savedImages=0;
+function updateRecordingChip(){
+ const chip=$('recChip');
+ const seconds=Math.max(0,PX.drive.time-recStart).toFixed(1);
+ chip.textContent=exportBusy?'Packaging recording…':recOn?`● REC ${seconds} s sim · ${savedImages} images`:'○ idle';
+ chip.classList.toggle('on',recOn);
+ chip.classList.toggle('packaging',exportBusy);
+}
+function stat(){
+ if(exportBusy)return;
+ $('rst').textContent=rows.length+' rows · '+savedImages+' images · '+evts.length+' events';
+ updateRecordingChip();
+}
 let lastSampleClock=0,lastEmittedClock=0,recordRowStart=0,nextImageClock=0;
 // the time between data rows: the data rate (Settings → Data rate), or the image interval when that is shorter, so
 // every image gets its own row (0.1 s images at 5 Hz data: rows at 10 Hz)
 const rowInterval=()=>Math.min(CAP.sp,CAP.img||CAP.sp);
-function recTick(dt,s){const frameNow=performance.now(),frameSpan=frameNow-FPS.t;if(!FPS.t)FPS.t=frameNow;else{FPS.n++;if(frameSpan>=1000){$('fpsChip').textContent=Math.round(FPS.n*1000/frameSpan)+' fps'+($('fpsChip').classList.contains('eco')?' 🌿':'');FPS.n=0;FPS.t=frameNow}}const actualDt=Math.max(0,s-lastSampleClock);acc+=actualDt;lastSampleClock=s;const sp=rowInterval();if(acc<sp-1e-9)return;const dt2=s-lastEmittedClock;lastEmittedClock=s;LAB.markLate(Math.max(0,Math.floor((acc+1e-9)/sp)-1));acc%=sp;const n=rows.length;let nm='';
- if(recOn&&!snapshotRequest&&s+1e-9>=nextImageClock&&(CAP.dir||imgs.length+LAB.pendingImages()<CAP.max)){if(!LAB.imageCaptureReady())LAB.deferImageCapture();else if(pendNm)nm=pendNm;else{nextImageClock=s+CAP.img;nm=pendNm='images/'+LAB.imagePrefix()+'_img_'+String(serial++).padStart(6,'0')+'.'+CAP.ext;grabCb=async b=>{if(!b)throw Error('Camera returned an empty image');if(CAP.dir)await writeFile(nm,b);else imgs.push([nm,b]);stat();if(CAP.batch&&!CAP.dir&&imgs.length%CAP.batch===0)queueMicrotask(()=>exportData(rows,imgs,'robot_dataset_checkpoint'+(partNo++)+'.zip',anns,evts))}}}
+function recTick(dt,s){const frameNow=performance.now(),frameSpan=frameNow-FPS.t;if(!FPS.t)FPS.t=frameNow;else{FPS.n++;if(frameSpan>=1000){$('fpsChip').textContent=Math.round(FPS.n*1000/frameSpan)+' fps'+($('fpsChip').classList.contains('eco')?' 🌿':'');FPS.n=0;FPS.t=frameNow}}const actualDt=Math.max(0,s-lastSampleClock);acc+=actualDt;lastSampleClock=s;const sp=rowInterval();if(acc<sp-1e-9)return;const dt2=s-lastEmittedClock;lastEmittedClock=s;const due=elapsedIntervals(acc,sp);LAB.markLate(Math.max(0,due-1));acc=Math.max(0,acc-due*sp);const n=rows.length;let nm='';
+ if(recOn&&!snapshotRequest&&s+1e-9>=nextImageClock&&(CAP.dir||imgs.length+LAB.pendingImages()<CAP.max)){if(!LAB.imageCaptureReady())LAB.deferImageCapture();else if(pendNm)nm=pendNm;else{nextImageClock+=(1+elapsedIntervals(s-nextImageClock,CAP.img))*CAP.img;nm=pendNm='images/'+LAB.imagePrefix()+'_img_'+String(serial++).padStart(6,'0')+'.'+CAP.ext;grabCb=async b=>{if(!b)throw Error('Camera returned an empty image');if(CAP.dir)await writeFile(nm,b);else imgs.push([nm,b]);savedImages++;stat();if(CAP.batch&&!CAP.dir&&imgs.length%CAP.batch===0)queueMicrotask(()=>exportData(rows,imgs,'robot_dataset_checkpoint'+(partNo++)+'.zip',anns,evts))}}}
  LIVE=telem(s,dt2,nm);NR.step(LIVE,n=>rg(LIVE,n));if(recOn){rows.push(LIVE);if(nm)lastImg=nm;record_language(LIVE,nm);stat()}hist()}
 // V15.10.22: captions are stored again: one caption (with visible objects and Q&A) per saved image, and the events of
 // each row (start, stops, turns, zones, door, laps, battery, close obstacles). A failure here never stops the recording.
@@ -699,19 +712,21 @@ let exportBusy=false,exportTask=null;
 async function exportData(R=rows,I=imgs,fn='robot_dataset.zip',A=anns,E=evts){
  if(exportBusy){await exportTask;return exportData(R,I,fn,A,E)}if(!R.length){$('rst').textContent='Record something first';return}
  exportBusy=true;let finishExport;exportTask=new Promise(resolve=>finishExport=resolve);$('bExp').disabled=$('bRec').disabled=$('bClr').disabled=true;
+ updateRecordingChip();
+ $('rst').textContent='Packaging recording · finishing pending images…';
  try{if(grabCb)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await LAB.busy();const records=R.map(row=>[...row]),annotations=[...A],events=[...E],names=new Set([...records.map(r=>r[HDR.indexOf('image')]),...annotations.map(a=>a.image),...events.map(e=>e.image)].filter(Boolean));let images=[...I].filter(([n])=>names.has(n));
   if(CAP.dir){images=[];for(const name of names){let directory=CAP.dir;const parts=name.split('/');for(const part of parts.slice(0,-1))directory=await directory.getDirectoryHandle(part);images.push([name,await(await directory.getFileHandle(parts.at(-1))).getFile()]);}}
   const metadata=META(),csv=csvText(HDR,records),extras=[...await LAB.extras(),...await VIS.extras(),['track/terrain-tests.json',JSON.stringify(TESTS.metadata())]],audit=Object.fromEntries([...names].filter(n=>LAB.audit[n]).map(n=>[n,LAB.audit[n]]));
   $('rst').textContent='Checking samples and images…';const bundle=await datasetFiles({csv,columns:HDR,rows:records,metadata,annotations,events,eventCSV:evCsv(events),images,imageAudit:audit,extras,onProgress:p=>$('rst').textContent='Checking '+p.toFixed(0)+'%'});
   if(CAP.dir){for(const[name,value]of bundle.files)if(!name.startsWith('images/'))await writeFile(name,new Blob([value]));$('rst').textContent='Folder saved · quality '+bundle.quality.status+' · see quality.json';}
   else{const bytes=await datasetZip({files:bundle.files,onProgress:p=>$('rst').textContent='Packaging ZIP '+p.toFixed(0)+'%'});$('rst').textContent='Verifying ZIP integrity…';const verification=await verifyDatasetZip(bytes);const saved=await save(fn,new Blob([bytes],{type:'application/zip'}),verification);$('rst').textContent='ZIP verified · quality '+bundle.quality.status+' · '+records.length+' rows / '+images.length+' images. Download ZIP below.'+(saved.backedUp?' Saved for recovery after reload.':'');}
- return true;}catch(error){$('rst').textContent='Export failed: '+error.message;console.error(error);return false}finally{exportBusy=false;finishExport();$('bExp').disabled=$('bRec').disabled=$('bClr').disabled=false}
+ return true;}catch(error){$('rst').textContent='Export failed: '+error.message;console.error(error);return false}finally{exportBusy=false;updateRecordingChip();finishExport();$('bExp').disabled=$('bRec').disabled=$('bClr').disabled=false}
 }
 function setRecording(on){
- if(recOn===on)return;try{LAB.onRecord(on)}catch(error){if(on)try{LAB.onRecord(false)}catch{}throw error}recOn=on;const button=$('bRec');button.classList.toggle('on',on);button.lastElementChild.textContent=on?'Stop & export':'Record';recStart=performance.now();EV.prev=null;acc=0;lastSampleClock=lastEmittedClock=PX.drive.time;if(on){recordRowStart=rows.length;nextImageClock=PX.drive.time};
+ if(recOn===on)return;try{LAB.onRecord(on)}catch(error){if(on)try{LAB.onRecord(false)}catch{}throw error}recOn=on;const button=$('bRec');button.classList.toggle('on',on);button.lastElementChild.textContent=on?'Stop & export':'Record';EV.prev=null;acc=0;lastSampleClock=lastEmittedClock=PX.drive.time;if(on){recStart=PX.drive.time;recordRowStart=rows.length;nextImageClock=PX.drive.time}updateRecordingChip();
 }
 $('bShot').title='Capture RGB + current object outline ZIP and compare';$('bShot').onclick=()=>{if(grabCb||snapshotBusy)return;snapshotBusy=true;$('bShot').disabled=true;snapshotRequest={image:'images/camera_'+Date.now()+'.'+CAP.ext};grabCb=async(b,task)=>{try{await saveCameraSnapshot(b,await task)}catch(error){toast('Snapshot failed: '+error.message)}finally{snapshotBusy=false;$('bShot').disabled=false;}}};
-wireRecordingControls({record:$('bRec'),exportButton:$('bExp'),clear:$('bClr'),isRecording:()=>recOn,isBusy:()=>exportBusy,setRecording,exportData,onNewRecording:resetRecordingDownloads,clearData:async()=>{await LAB.busy();rows=[];imgs=[];anns=[];evts=[];annSet.clear();lastImg='';LAB.clear();stat()},onError:error=>{$('rst').textContent='Recording failed: '+error.message;console.error(error)}});
+wireRecordingControls({record:$('bRec'),exportButton:$('bExp'),clear:$('bClr'),isRecording:()=>recOn,isBusy:()=>exportBusy,setRecording,exportData,onNewRecording:resetRecordingDownloads,clearData:async()=>{await LAB.busy();rows=[];imgs=[];anns=[];evts=[];savedImages=0;annSet.clear();lastImg='';LAB.clear();stat()},onError:error=>{$('rst').textContent='Recording failed: '+error.message;console.error(error)}});
 let t=0,last=performance.now();
 const p=new THREE.Vector3(),tan=new THREE.Vector3();
 // Body response runs at 120 Hz. Wheel compliance is visible without delaying the
@@ -765,7 +780,7 @@ function loop(now){
     lGeo.attributes.position.needsUpdate=true;if(now>=sensorPanelAt){sensorPanelAt=now+100;const f=v=>v>=RANGE-.001?'--':(v*100|0)+' cm';const sensorText='<b>ToF sensors</b> (2 m)<br>Front '+f(tof[0])+'<br>Left '+f(tof[1])+'<br>Right '+f(tof[2])+'<br>Back '+f(tof[3])+(fDyn?'<br><b style=color:#ef4444>Avoidance brake: front ToF below 70 cm</b>':'');if(sensorText!==sensorPanelText){$('tof').innerHTML=sensorText;sensorPanelText=sensorText}}
   }
   frameProfiler.mark('ToF rays');
-  LAB.updateSensors(tof,PX.drive.time,tofReflectance);recTick(dt,PX.drive.time);placeCam();fpCam();if(!(humanOn&&fp))VIS.protectCamera(cam,tgt,dt,{occlusion:follow});wallFade();frameProfiler.mark('Telemetry and UI');
+  LAB.updateSensors(tof,PX.drive.time,tofReflectance);recTick(dt,PX.drive.time);if(recOn&&!exportBusy)updateRecordingChip();placeCam();fpCam();if(!(humanOn&&fp))VIS.protectCamera(cam,tgt,dt,{occlusion:follow});wallFade();frameProfiler.mark('Telemetry and UI');
   VIS.updateDepth?.();frameProfiler.mark('Depth sampling');renderDisplayFrame({renderer,scene,camera:cam,robotCamera:rcam,viewCamera:VIS.depthViewCamera?.()||null,robot,path:pathLine,lidar,fov,botView,width:innerWidth,height:innerHeight,matricesCurrent:true,cameraMode:VIS.cameraMode,primaryViewport:VIS.depthViewport?.(),preview:()=>VIS.previewViewport(),capture:vx=>{if(grabCb)doGrab(vx)}});
   frameProfiler.mark('Render submission');const frameReport=frameProfiler.end(renderer);if(frameReport)VIS.reportPerformance?.(frameReport);
 }
@@ -799,7 +814,7 @@ function hist(){const v=col('v_mps'),pl=col('pwm_left'),pr=col('pwm_right'),T=['
  $('sLap').textContent=LIVE[4];$('sDist').textContent=col('dist_travelled_m').toFixed(1)+' m';$('sHead').textContent=col('yaw_deg').toFixed(0)+'\u00b0';$('sPos').textContent=col('x_m').toFixed(1)+', '+col('y_m').toFixed(1);$('sGz').textContent=col('imu_gz_dps').toFixed(1)+' \u00b0/s';
  spark('chV',[[H.v,'#22d3ee']],-.1,.9);spark('chP',[[H.pl,'#fb923c'],[H.pr,'#a78bfa']],-255,255);spark('chT',[[H.f,'#4ade80']],0,2);
  if(recOn){const r=$('tbody');r.insertAdjacentHTML('afterbegin','<tr>'+[LIVE[1],LIVE[5],LIVE[9],LIVE[16],LIVE[17],LIVE[36],LIVE[37],LIVE[38],LIVE[39]].map(x=>'<td>'+x+'</td>').join('')+'</tr>');while(r.rows.length>10)r.deleteRow(-1)}
- const rt=recOn?(performance.now()-recStart)/1000:0;$('recChip').textContent=recOn?'\u25cf REC '+Math.floor(rt/60)+':'+String(Math.floor(rt%60)).padStart(2,'0'):'\u25cb idle';$('recChip').classList.toggle('on',recOn);$('camres').textContent=CAP.w+'\u00d7'+CAP.h}
+ $('camres').textContent=CAP.w+'\u00d7'+CAP.h}
 $('bIso').onclick=()=>{follow=false;tgt.set(0,0,0);ph=.75;th=.35;rad=11};$('bTop').onclick=()=>{follow=false;tgt.set(0,0,0);ph=.05;th=0;rad=11};let botView=false;const botCam=on=>{botView=on;$('bCam').classList.toggle('on',on);document.body.classList.toggle('botview',on)};$('bCam').onclick=()=>botCam(!botView);
 addEventListener('keydown',e=>{if(e.code==='KeyB'&&!/INPUT|SELECT/.test(document.activeElement.tagName))botCam(!botView)});
 $('bFollow').onclick=e=>{follow=!follow;e.target.classList.toggle('on',follow);if(follow){ph=.8;rad=6}};
@@ -1028,7 +1043,9 @@ $('bDel').onclick=()=>lastG&&delG(lastG);$('bClrObj').onclick=()=>spawned.splice
  const order=[...PRESETS.map(p=>p.id),'random'];$('trkNext').onclick=()=>{const i=order.indexOf(TR.id),n=order[(i+1)%order.length];useTrack(n,n==='random'?1+Math.floor(random()*99999):TSEL.seed)};
  // top bar: a Track menu next to Environment (Random makes a new random track each time it is chosen)
  const top=document.createElement('select');top.id='trkTop';top.title='Choose a track';top.style.cssText='background:#1e293b;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin-left:6px;font:inherit';
- top.innerHTML=$('trkSel').innerHTML;$('envSel').after(document.createTextNode('  Track'),top);
+ const label=document.createElement('label');label.htmlFor=top.id;label.textContent='Track';
+ const picker=document.createElement('span');picker.append(label,top);
+ top.innerHTML=$('trkSel').innerHTML;$('envSel').parentElement.after(' ',picker);
  top.onchange=e=>{const v=e.target.value;useTrack(v,v==='random'?1+Math.floor(random()*99999):TSEL.seed)};
  // dock button: opens Build → Track (near the top of the dock, so it is visible without scrolling)
  const db=document.createElement('button');db.id='bTrack';db.title='Choose a track: ready-made or random';db.innerHTML='<i>🏁</i><b>Tracks</b>';$('bTop').after(db);

@@ -9,7 +9,7 @@ const names: Record<string,[string,string]>={
   'day-night':['Afternoon to night','The furniture stays in place while the apartment clock moves from two in the afternoon to ten at night.'],
   'track-bumps':['Over the bumps','Watch the chassis tip twice on each ridge, first at the front wheels and then at the back.'],
   'track-simulator':['The driving seat','Four speed bumps and a raised bridge share the indoor circuit.'],
-  'depth-tool':['The depth tool','Freeze the camera and outline the crate to read its distance from the lens.'],
+  'depth-tool':['The depth tool','A rectangle on the crate measures the surface ahead. Sample dots can show the distance at individual points.'],
   'crate-depth':['A measured surface','Watch the crate fill its outline as the median range drops from 1.35 m to 0.03 m.']
 };
 const stills=(catalogue?.stills??[]).map(item=>({...item,poster:item.src,video:''}));
@@ -20,6 +20,6 @@ const media=stills.length||loops.length?[...stills.slice(0,1),...loops,...stills
 <div class="sim-gallery">{media.map(item=>{
  const stem=item.src.split('/').at(-1)!.split('.')[0];
  const [label,caption]=names[stem]??[item.video?'In motion':'Simulator view',item.caption];
- return <figure><div class="capture-screen">{item.video?<video poster={item.poster} width={item.width} height={item.height} data-loop={item.video} muted loop playsinline preload="none" aria-label={caption}></video>:<img src={item.poster} loading="lazy" width={item.width} height={item.height} alt={caption}/>}</div><figcaption><b>{label}</b><span>{caption}</span></figcaption></figure>
+ return <figure><div class="capture-screen">{item.video?<video loading="lazy" poster={item.poster} width={item.width} height={item.height} data-loop={item.video} muted loop playsinline preload="none" aria-label={caption}></video>:<img src={item.poster} loading="lazy" width={item.width} height={item.height} alt={caption}/>}</div><figcaption><b>{label}</b><span>{caption}</span></figcaption></figure>
 })}</div>
 <script src="../scripts/story-loops.ts"></script>
