@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboLab outline viewer</title>
+<style>
+ :root{color-scheme:dark;--bg:#0b1220;--panel:#111b2e;--line:#243552;--fg:#e6edf7;--mut:#8da2c0;--acc:#38d6c4}
+ *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+ header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+ h1{font-size:16px;margin:0 12px 0 0}.btn,select,input[type=number],input[type=text]{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
+ .btn{cursor:pointer}.btn:hover{border-color:var(--acc)}.btn.on{border-color:var(--acc);color:var(--acc)}
+ main{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:14px;align-items:start}
+ aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+ label{display:grid;gap:4px;color:var(--mut);font-size:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ #stage{background:#05080f;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:240px;display:grid;place-items:center;overflow:auto}
+ canvas{max-width:100%;height:auto;image-rendering:auto;background:#fff}
+ #drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mut)}#drop.hot{border-color:var(--acc);color:var(--acc)}
+ #info{font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--mut);white-space:pre-wrap}
+ .hint{font-size:12px;color:var(--mut)}
+</style></head><body>
+<header><h1>RoboLab outline viewer</h1>
+ <label class="btn">Open recording ZIP<input id="zip" type="file" accept=".zip" hidden></label>
+ <label class="btn">Open recording folder<input id="dir" type="file" webkitdirectory hidden></label>
+ <span class="hint">Rebuilds the dashed outline from <code>depth/image-outlines.csv</code> on the recorded image. Nothing is uploaded; the files never leave your computer.</span></header>
+<main>
+ <aside>
+  <div id="drop">Drop a recording ZIP or folder here</div>
+  <label>Image <select id="img" disabled></select></label>
+  <div class="row"><button class="btn" id="prev" disabled>&larr; Prev</button><button class="btn" id="next" disabled>Next &rarr;</button></div>
+  <label>View <select id="view"><option value="over">Original image + outline</option><option value="only">Outline only (white, like the old snap)</option><option value="orig">Original image only</option><option value="patches">Original image + patches (cm values)</option><option value="both">Original image + patches (cm values) + outline</option><option value="dots">Original image + dots (sample &amp; trail)</option></select></label>
+  <label>Patch value <select id="pkey"><option value="range">Distance from camera centre</option><option value="z">Forward / Z depth</option></select></label>
+  <label>Dots shown <select id="dstate"><option value="visible">Visible only</option><option value="seen">Visible + hidden behind something</option><option value="all">Everything inside the picture (also beyond the depth range)</option></select></label>
+  <div class="row"><label class="row" style="color:var(--fg)"><input id="dsample" type="checkbox" checked> sample dots</label><label class="row" style="color:var(--fg)"><input id="dtrail" type="checkbox" checked> trail dots</label></div>
+  <label>Layer <select id="layer"><option value="drawn">drawn (with camera-edge closure)</option><option value="original">original (measured contour only)</option></select></label>
+  <label>Outline source <select id="source"></select></label>
+  <div class="row"><label>Colour <input id="color" type="text" size="8" value="#ff2d2d"></label><label>Width <input id="width" type="number" min=".5" max="8" step=".5" value="2" style="width:70px"></label></div>
+  <div class="row"><label class="row" style="color:var(--fg)"><input id="dashed" type="checkbox" checked> dashed</label><label class="row" style="color:var(--fg)"><input id="appstyle" type="checkbox"> use the app's snap style</label></div>
+  <div class="row"><button class="btn" id="hold">Hold to see original</button></div>
+  <div class="row"><button class="btn" id="save" disabled>Save image + outline (PNG)</button><button class="btn" id="saveOnly" disabled>Save outline only (PNG)</button></div>
+  <div class="row"><button class="btn" id="savePatches" disabled>Save image + patches (PNG)</button><button class="btn" id="saveDots" disabled>Save image + dots (PNG)</button></div>
+  <div id="info">No recording loaded.</div>
+ </aside>
+ <section id="stage"><canvas id="cv" width="640" height="360"></canvas></section>
+</main>
+<script src="outline-render.js"></script><script src="outline-zip.js"></script>
+<script>
+const R=RobolabOutline,$=id=>document.getElementById(id);
+let src=null,outlines={},patchSet=null,dotSet=null,bitmap=null,frame=null,current=null,holdOrig=false;
+const mime=n=>/\.jpe?g$/i.test(n)?'image/jpeg':'image/png';
+const find=(suffix)=>src.names.find(n=>n===suffix||n.endsWith('/'+suffix));
+
+async function openSource(s){
+  src=s;const csvName=find('depth/image-outlines.csv'),patchName=find('depth/image-patches.csv'),dotName=find('depth/image-dots.csv');
+  if(!csvName&&!patchName&&!dotName){$('info').textContent='This recording has none of depth/image-outlines.csv, depth/image-patches.csv or depth/image-dots.csv.\nOutlines and patches are written when a region is selected while recording; dots when a sample dot or trail dot exists (with the updated RoboLab).';return}
+  outlines=csvName?R.groupOutlines(R.parseCSV(await src.text(csvName)).rows):{};
+  patchSet=patchName?R.groupPatches(R.parseCSV(await src.text(patchName))):null;
+  dotSet=dotName?R.groupDots(R.parseCSV(await src.text(dotName))):null;
+  const pics=src.names.filter(n=>/(^|\/)images\/[^/]+\.(png|jpe?g)$/i.test(n)).map(n=>n.split('/').pop());
+  // outlines are keyed by the full image name; dots and patches by the name without extension, so they are matched through R.baseName
+  const names=[...new Set([...Object.keys(outlines),...pics])].sort();$('img').innerHTML=names.map(n=>`<option>${n}</option>`).join('');
+  for(const id of ['img','prev','next'])$(id).disabled=false;$('save').disabled=$('saveOnly').disabled=$('savePatches').disabled=$('saveDots').disabled=false;await show();
+}
+async function show(){
+  current=$('img').value;if(!current)return;
+  const imgName=find('images/'+current);let blob=null;
+  if(imgName)blob=new Blob([await src.read(imgName)],{type:mime(current)});
+  bitmap=blob?await createImageBitmap(blob):null;
+  const fj=find('depth/frames/'+current+'.json');frame=fj?JSON.parse(await src.text(fj)):null;
+  const sources=Object.keys(outlines[current]||{});const prev=$('source').value;$('source').innerHTML=sources.map(s=>`<option>${s}</option>`).join('');
+  if(sources.length)$('source').value=sources.includes(prev)?prev:(sources.includes('surface')?'surface':sources[0]);draw();
+}
+const dotOptions=()=>({states:R.DOT_STATES[$('dstate').value]||R.DOT_STATES.visible,kinds:[$('dsample').checked?'sample':null,$('dtrail').checked?'trail':null].filter(Boolean)});
+function paint(ctx,mode){
+  const o=outlines[current]?.[$('source').value]?.[$('layer').value];
+  const dots=dotSet?.byImage[R.baseName(current)];
+  const W=(o&&o.w)||bitmap?.width||dots?.[0]?.w||640,H=(o&&o.h)||bitmap?.height||dots?.[0]?.h||360;
+  const depth=frame?.depth||{},cam=depth.snap_camera||frame?.camera||{},snap=depth.snap_options||{};
+  const style=$('appstyle').checked?{color:snap.outline||'#000',lineWidth:snap.lineWidth||1,dashed:snap.dashed!==false}:{color:$('color').value,lineWidth:+$('width').value||1,dashed:$('dashed').checked};
+  const cv=ctx.canvas;cv.width=W;cv.height=H;
+  if(mode==='only'){ctx.fillStyle=snap.background||'#ffffff';ctx.fillRect(0,0,W,H)}
+  else if(bitmap)ctx.drawImage(bitmap,0,0,W,H);else{ctx.fillStyle='#222';ctx.fillRect(0,0,W,H)}
+  let patchCount=0,dotCount=0;
+  if(mode==='patches'||mode==='both')patchCount=R.drawPatches(ctx,patchSet?.byImage[R.baseName(current)],W,H,$('pkey').value);
+  if(mode==='over'||mode==='only'||mode==='both')R.drawOutline(ctx,o?.paths,W,H,cam,style);   // in 'both' the outline is drawn last, on top of the patches
+  if(mode==='dots')dotCount=R.drawDots(ctx,dots,W,H,cam,dotOptions());
+  return{o,W,H,cam,style,patchCount,dots,dotCount};
+}
+function draw(){
+  if(!current)return;const mode=holdOrig?'orig':$('view').value,r=paint($('cv').getContext('2d'),mode);
+  const verts=r.o?r.o.paths.reduce((n,p)=>n+p.length,0):0,clos=r.o?r.o.paths.reduce((n,p)=>n+p.filter(v=>v[2]).length,0):0,D=(r.cam.D||[]).some(v=>v);
+  if(mode==='dots'){
+    const sum=R.summarizeDots(r.dots,dotOptions()),why=!dotSet?'This recording has no depth/image-dots.csv.\nIt is written when images are recorded while a sample dot or a trail dot is inside the picture (RoboLab r47 or newer).':!dotSet.imageColumn?'depth/image-dots.csv has no column that names the image.\nIts columns are: '+dotSet.columns.join(', '):!r.dots?.length?'No dot rows for this image: no dot was inside the picture when it was captured.':!r.dotCount?'Dots exist for this image, but none match the "Dots shown" / sample / trail choices.':'';
+    $('info').textContent=`${current}\n${r.W} x ${r.H} px\n${r.dotCount} dot(s) drawn${r.dotCount?' ('+(sum.byKind.sample||0)+' sample, '+(sum.byKind.trail||0)+' trail)':''}\nin this image: ${sum.allByState}\n${sum.lines.join('\n')}${why?(sum.lines.length?'\n':'')+why:''}`;return;
+  }
+  if(mode==='patches'||mode==='both'){
+    const why=!patchSet?'This recording has no depth/image-patches.csv.':!patchSet.imageColumn?'depth/image-patches.csv has no column that names the image.\nIts columns are: '+patchSet.columns.join(', '):!r.patchCount?'No patch rows for this image in depth/image-patches.csv.':'';
+    $('info').textContent=`${current}\n${r.W} x ${r.H} px\n${r.patchCount} patch(es) drawn\n${mode==='both'?(r.o?r.o.paths.length:0)+' outline path(s), '+r.style.color+', '+r.style.lineWidth+'px, '+(r.style.dashed?'dashed':'solid')+'\n':''}value: ${$('pkey').value==='z'?'forward / Z depth':'distance from camera centre'}, cm\n${why}`;return;
+  }
+  $('info').textContent=`${current}\n${r.W} x ${r.H} px\n${r.o?r.o.paths.length:0} path(s), ${verts} vertices\n${clos} camera-edge closure point(s)\nlens distortion: ${D?'yes (applied)':'none'}\nstyle: ${r.style.color}, ${r.style.lineWidth}px, ${r.style.dashed?'dashed 6/4':'solid'}`;
+}
+function save(mode,name){paint($('cv').getContext('2d'),mode);const a=document.createElement('a');a.href=$('cv').toDataURL('image/png');a.download=name;a.click();draw()}
+for(const id of ['view','pkey','layer','source','color','width','dashed','appstyle','dstate','dsample','dtrail'])$(id).addEventListener('input',draw);
+$('img').addEventListener('change',show);
+$('prev').onclick=()=>{const s=$('img');if(s.selectedIndex>0){s.selectedIndex--;show()}};$('next').onclick=()=>{const s=$('img');if(s.selectedIndex<s.options.length-1){s.selectedIndex++;show()}};
+const hold=v=>()=>{holdOrig=v;draw()};$('hold').onmousedown=hold(true);$('hold').ontouchstart=hold(true);window.addEventListener('mouseup',hold(false));window.addEventListener('touchend',hold(false));
+$('save').onclick=()=>save('over',current.replace(/\.\w+$/,'')+'_outline.png');$('savePatches').onclick=()=>{const m=$('view').value==='both'?'both':'patches';save(m,current.replace(/\.\w+$/,'')+(m==='both'?'_patches_outline.png':'_patches.png'))};$('saveOnly').onclick=()=>save('only',current.replace(/\.\w+$/,'')+'_outline_only.png');$('saveDots').onclick=()=>save('dots',current.replace(/\.\w+$/,'')+'_dots.png');
+async function fromZipFile(f){await openSource(await RobolabZip.readZip(await f.arrayBuffer()))}
+function fromFiles(files){const map=new Map();for(const f of files){const p=(f.webkitRelativePath||f.name).split('/');map.set(p.slice(1).join('/')||f.name,f)}
+  return{names:[...map.keys()],read:async n=>new Uint8Array(await map.get(n).arrayBuffer()),text:async n=>map.get(n).text()}}
+$('zip').onchange=e=>e.target.files[0]&&fromZipFile(e.target.files[0]);$('dir').onchange=e=>e.target.files.length&&openSource(fromFiles([...e.target.files]));
+const drop=$('drop');for(const t of ['dragover','dragenter'])drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('hot')});for(const t of ['dragleave','drop'])drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('hot')});
+drop.addEventListener('drop',e=>{const f=[...e.dataTransfer.files];if(f.length===1&&/\.zip$/i.test(f[0].name))fromZipFile(f[0])});
+// for automated checks
+window.__viewer={renderDots:()=>{const c=document.createElement('canvas');paint(c.getContext('2d'),'dots');return c.toDataURL('image/png')},renderBoth:()=>{const c=document.createElement('canvas');paint(c.getContext('2d'),'both');return c.toDataURL('image/png')},renderPatches:()=>{const c=document.createElement('canvas');paint(c.getContext('2d'),'patches');return c.toDataURL('image/png')},renderOnly:()=>{const c=document.createElement('canvas');paint(c.getContext('2d'),'only');return c.toDataURL('image/png')},renderOver:()=>{const c=document.createElement('canvas');paint(c.getContext('2d'),'over');return c.toDataURL('image/png')}};
+</script></body></html>

@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Film from '../components/Film.astro';
+import Fan from '../components/Fan.astro';
+import Replay from '../components/Replay.astro';
+import Gallery from '../components/Gallery.astro';
+import '../styles/story.css';
+---
+<Base><Film/>
+<article id="story" class="publication story-book">
+<section><header class="story-intro"><p class="folio">Inside the simulator</p><h2>Down at wheel height.</h2><p>A ridge that looks small from the ceiling fills the rover’s windscreen. Take the wheel on the track, or turn a corner in the furnished apartment.</p>
+<a class="action" href="/sim/">Drive the robot ↗</a></header><Gallery/></section>
+<section><header class="story-intro"><p class="folio">The rangefinder</p><h2>Where the rays stop.</h2><p>One sensor looks along nine lines at once. Slide a box into the fan and watch the nearest return jump from the far limit to the face of the box.</p><a href="/lab/#range">Move the box in the lab →</a></header><Fan/></section>
+<section class="plate"><p class="folio">Camera study</p><h2>Over the rail.</h2>
+<div class="scan-pair">
+<figure><img src="/film/lens.webp" width="960" height="600" loading="lazy" alt="Crate face ahead of the low mounted camera, between the track rails"/><figcaption><b>From the lens</b> The face of the box hides the floor behind it.</figcaption></figure>
+<figure><picture><source media="(max-width:650px)" srcset="/film/raised-small.webp"/><img src="/film/raised.webp" width="960" height="600" loading="lazy" alt="Three-quarter depth view of the same box, flanked by rails on a continuous floor"/></picture><figcaption><b>Above the track</b> A second pass through the model fills in the hidden surfaces. The colour still measures forward depth from the original lens.</figcaption></figure>
+</div><div class="study-scale"><span>Optical depth</span><span>0 m</span><i aria-hidden="true"></i><span>3 m+</span></div></section>
+<Replay/>
+<section class="story-intro"><p class="folio">The model and its makers</p><h2>Back to the room.</h2><p>The rover, the light and the person crossing the floor all belong to the simulation. Testing these readings on a physical rover would take a separate calibration.</p><p>Prasha0x0, X79Hacker and benkyo-binit built RoboLab. Read how the drive model and sensors work, or meet the contributors.</p>
+<p class="links"><a href="/paper/">Technical paper</a><a href="/paper/robolab.pdf" download>Download PDF ↓</a><a href="/about/">Contributors and credits</a></p></section>
+</article></Base>

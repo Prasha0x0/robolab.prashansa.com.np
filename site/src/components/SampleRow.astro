@@ -1,0 +1,9 @@
+---
+import {rows,directions} from '../data/sample';
+import {rangeReading} from '../scripts/story-range';
+const {row=rows[0]}=Astro.props;
+---
+<dl class="sample-row">
+<div><dt>Sample</dt><dd>{row.sample}</dd></div>
+{directions.map(dir=><div><dt>{dir}</dt><dd>{rangeReading(row,dir)}</dd></div>)}
+</dl>

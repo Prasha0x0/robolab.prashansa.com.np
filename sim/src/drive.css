@@ -1,0 +1,16 @@
+#startup {position:fixed;z-index:50;inset:40% auto auto 50%;transform:translateX(-50%);padding:1rem;background:#102236;color:white;border-radius:6px}
+#startup a {color:#95e4da}
+#panels,#touchDrive {display:none}
+@media(max-width:700px){
+  #top {gap:6px;padding:0 8px;left:5px;right:5px}
+  #top .chips,#top .logo span {display:none}
+  #top .crumb {display:flex;font-size:0;min-width:0;flex:1}
+  #envSel {max-width:100%;font-size:13px}
+  #panels {display:block}
+  body:not(.panels-open) #side,.panels-open #touchDrive {display:none}
+  #touchDrive {position:fixed;z-index:6;bottom:12px;right:12px;display:grid;grid-template-columns:repeat(3,46px);gap:4px}
+  #touchDrive span {grid-column:1/-1;background:#102236;color:white;padding:4px;font:12px/1.3 system-ui}
+  #touchDrive button {height:44px;touch-action:none;user-select:none;background:#153047;color:white;font-size:20px}
+  #touchDrive [data-key="ArrowUp"] {grid-column:2}
+  #touchDrive [data-key="ArrowLeft"] {grid-column:1}
+}

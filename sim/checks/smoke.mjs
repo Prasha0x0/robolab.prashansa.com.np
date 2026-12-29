@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+import {chromium} from 'playwright';
+import JSZip from 'jszip';
+
+const root = (process.env.SIM_PREVIEW_ORIGIN || 'http://127.0.0.1:4189')+'/sim/';
+const server = process.env.SIM_PREVIEW_ORIGIN ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4189', '--strictPort'], {stdio: 'inherit'});
+let browser;
+try {
+  for (let i = 0; i < 100; i++) {
+    if (server && server.exitCode !== null) throw Error('Preview server stopped');
+    if (await fetch(root).then(r => r.ok, () => false)) break;
+    await delay(100);
+  }
+  browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+  for (const mobile of [false, true]) {
+    const page = await browser.newPage({viewport: mobile ? {width:375,height:667} : {width:1000,height:660}, hasTouch: mobile});
+    page.setDefaultTimeout(120000);
+    const errors = [];
+    const cdp = mobile ? await page.context().newCDPSession(page) : null;
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {if (message.type() === 'error') errors.push(message.text());});
+    page.on('response', response => {if (response.status() >= 400) errors.push(response.status()+' '+new URL(response.url()).pathname);});
+    await page.goto(root + (mobile ? '?environment=apartment' : ''));
+    await page.waitForFunction(() => !document.getElementById('startup') && document.getElementById('bDrive').classList.contains('on'));
+    const metrics = await page.evaluate(() => ({
+      ready_ms: Math.round(performance.now()),
+      resource_bytes: performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).reduce((sum,r)=>sum+r.decodedBodySize,0),
+      human_downloads: performance.getEntriesByType('resource').filter(r=>r.name.includes('/humans/')&&r.name.endsWith('.glb')).length,
+    }));
+    console.log(mobile ? 'Apartment' : 'Track', metrics);
+    assert.equal(metrics.human_downloads,0);
+    assert.ok(metrics.resource_bytes < 12000000);
+    assert.equal(await page.locator('#envSel').inputValue(), mobile ? 'apartment' : 'track');
+    await page.waitForFunction(() => document.getElementById('sPos').textContent.includes(','));
+    const start = await page.locator('#sPos').textContent();
+    if (mobile) {
+      assert.ok(await page.locator('#touchDrive').isVisible());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const button = await page.locator('[data-key="ArrowUp"]').boundingBox();
+      await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:button.x+10,y:button.y+10}]});
+    } else await page.keyboard.down('ArrowUp');
+    try { await page.waitForFunction(pos => document.getElementById('sPos').textContent !== pos, start); }
+    finally { if (mobile) await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]}); else await page.keyboard.up('ArrowUp'); }
+    if (!mobile) {
+      await page.locator('[data-t="set"]').click();
+      await page.locator('#sRes').selectOption('640x480');
+      assert.equal(await page.locator('#operator').inputValue(),'visitor');
+      await page.locator('#operator').fill('field-study');
+      await page.locator('#operator').press('Tab');
+      console.log('Record after drive');
+      await page.locator('#bRec').click();
+      await page.waitForFunction(() => /[1-9]\d*\s*(img|image|frame)/i.test(document.getElementById('rst').textContent));
+      console.log('Export recording');
+      const download = page.waitForEvent('download');
+      await page.locator('#bExp').click();
+      const zip = await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});
+      for (const path of ['data.csv','metadata.json','quality.json','manifest.json']) assert.ok(zip.file(path),path);
+      assert.equal(JSON.parse(await zip.file('metadata.json').async('string')).operator,'field-study');
+      assert.ok(zip.file(/^images\/.+\.(png|jpg)$/i).length);
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+} finally {
+  await browser?.close();
+  server?.kill();
+}

@@ -1,0 +1,44 @@
+---
+import config from '../../site.config.mjs';
+import {rows,directions,selectionCount} from '../data/sample';
+import '../styles/film.css';
+import {rangeReading} from '../scripts/story-range';
+const {film}=config;
+const {chapters}=film;
+---
+<section id="film" aria-label="Reading the room, a 26-second film" tabindex="0">
+<div class="film-screen">
+  <div class="film-art" aria-hidden="true">
+    <picture class="film-poster"><source media="(max-width:650px)" srcset="/film/tall.webp"/><img src="/film/wide.webp" width="1440" height="900" fetchpriority="high" alt=""/></picture>
+    <div class="film-stills"></div>
+    <div class="instruments">
+      <div class="measure" hidden><span>Front fan · nearest hit</span><b></b></div>
+      <div class="depth-key" hidden><b>Modelled camera depth</b><span>Near · 0 m</span><i></i><span>3 m+ · Far</span></div>
+      <div class="reveal" hidden>
+        <div class="capture"><img src={'/data/sample/'+rows[0].image} width={rows[0].img_w} height={rows[0].img_h} alt="" loading="lazy"/><span>Recorded camera<br/><b>Sample {rows[0].sample}</b></span></div>
+        <div class="ledger" hidden><p>Sample {rows[0].sample} <span>· Saved ranges in metres</span></p>
+        <table><thead><tr><th class="sid">Sample</th><th class="frame-cell">Camera</th>{directions.map(d=><th>{d}</th>)}</tr></thead>
+        <tbody>{rows.slice(0,3).map(r=><tr><td class="sid">{r.sample}</td><td class="frame-cell"><img src={'/data/sample/'+r.image} width="64" height="32" loading="lazy" alt=""/></td>{directions.map(d=><td>{r['tof_'+d+'_m']||rangeReading(r,d)}</td>)}</tr>)}</tbody></table>
+        {selectionCount>0 && <p class="points-count">Depth returns <b>{selectionCount}</b></p>}</div>
+      </div>
+    </div>
+  </div>
+  <div class="film-copy"><h1 class="visually-hidden">RoboLab · Reading the room</h1>
+    {chapters.map((c,i)=><div class="film-cue" hidden={i!==0}>
+      <p class="kicker">{c.label}</p>
+      <h2>{c.first} <em>{c.last}</em></h2>
+      <p class="deck">{c.detail}</p></div>)}
+    <a class="film-drive" href="/sim/">Drive the robot <span aria-hidden="true">↗</span></a>
+  </div>
+  <label class="crate-control" hidden>Drag the crate or slide <input data-crate type="range" min="-.20" max=".65" step=".01" value="0"/></label>
+  <div class="transport">
+    <button type="button" data-play aria-label="Pause film">Pause</button>
+    <div class="scrub"><label for="film-time">Film position</label>
+    <input type="range" id="film-time" min="0" max={film.duration} step=".01" value="0" aria-valuetext="0 seconds, The circuit"/>
+    <div class="marks" aria-hidden="true">{film.chapters.map(c=><span data-time={c.start}></span>)}</div></div>
+    <output for="film-time">The circuit</output><a href="#story">Skip to story ↓</a>
+  </div>
+</div>
+<details class="transcript"><summary>Read the film</summary>{chapters.map(c=><section><h2>{c.title}</h2><p>{c.reading}</p></section>)}</details>
+</section>
+<script>import '../scripts/film';</script>

@@ -1,0 +1,418 @@
+{
+  "schema_version": 1,
+  "runs": [
+    {
+      "room": "track",
+      "run_id": "obstacle_track_my8ziztq_1",
+      "first_frame_id": "obstacle_track_my8ziztq_1_0000000",
+      "last_frame_id": "obstacle_track_my8ziztq_1_0000020",
+      "source_rows": 21,
+      "source_rgb_frames": 17,
+      "included_frames": 17,
+      "from_sim_s": 0.25,
+      "to_sim_s": 4.09166667,
+      "displacement_m": 1.51,
+      "quality": "PASS_WITH_WARNINGS",
+      "quality_warning_codes": [
+        "invalid_tof"
+      ]
+    },
+    {
+      "room": "apartment",
+      "run_id": "apartment_my8zmb9t_1",
+      "first_frame_id": "apartment_my8zmb9t_1_0000000",
+      "last_frame_id": "apartment_my8zmb9t_1_0000034",
+      "source_rows": 38,
+      "source_rgb_frames": 12,
+      "included_frames": 12,
+      "from_sim_s": 0.25,
+      "to_sim_s": 3.85,
+      "displacement_m": 1.2679,
+      "quality": "PASS_WITH_WARNINGS",
+      "quality_warning_codes": [
+        "invalid_tof"
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000000",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 96,
+          "median_range_m": 0.47117292400472277
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000002",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 100,
+          "median_range_m": 0.5204286567200055
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000003",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 80,
+          "median_range_m": 0.4331778952132126
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000004",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 56,
+          "median_range_m": 0.3683550767083043
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000006",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 16,
+          "median_range_m": 3.557311004582984
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000007",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 84,
+          "median_range_m": 0.4344110542154544
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000008",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 100,
+          "median_range_m": 0.2950906754132223
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000009",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 100,
+          "median_range_m": 0.5902028272617675
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000010",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 92,
+          "median_range_m": 1.087915447157639
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000011",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 100,
+          "median_range_m": 0.3402833827447318
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000012",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 100,
+          "median_range_m": 0.3213556879661692
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000014",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 92,
+          "median_range_m": 1.069742087437809
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000015",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.33101466962467896
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000016",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.3476700747673692
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000017",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 104,
+          "median_range_m": 1.0091059717498916
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000019",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.31392367756743
+        }
+      ]
+    },
+    {
+      "room": "track",
+      "frame_id": "obstacle_track_my8ziztq_1_0000020",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 136,
+          "median_range_m": 0.4547456189634935
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000000",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.5075538890442055
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 167,
+          "median_range_m": 1.3458035589769668
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000003",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.5075538890442055
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 212,
+          "median_range_m": 1.1793694529173355
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000005",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.5075538890442055
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 253,
+          "median_range_m": 1.0860000053685586
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000007",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.5075538890442051
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 286,
+          "median_range_m": 0.992196826283722
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000010",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.5075538890442051
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 404,
+          "median_range_m": 0.8711322567236668
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000014",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 126,
+          "median_range_m": 0.5037838835819284
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 601,
+          "median_range_m": 0.7075054453068094
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000018",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 110,
+          "median_range_m": 0.47134636444986977
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 950,
+          "median_range_m": 0.5379518827778487
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000022",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 112,
+          "median_range_m": 0.40461341734765377
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 1274,
+          "median_range_m": 0.3351030208781243
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000024",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 116,
+          "median_range_m": 0.3411669732488805
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 1394,
+          "median_range_m": 0.22812962908470685
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000028",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 126,
+          "median_range_m": 0.18944509252471575
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 1562,
+          "median_range_m": 0.12840923571148616
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000031",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.11018143826214594
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 1955,
+          "median_range_m": 0.0904332698911244
+        }
+      ]
+    },
+    {
+      "room": "apartment",
+      "frame_id": "apartment_my8zmb9t_1_0000034",
+      "regions": [
+        {
+          "label": "Lower camera field",
+          "valid_samples": 144,
+          "median_range_m": 0.027250435961258132
+        },
+        {
+          "label": "Wooden crate",
+          "valid_samples": 2560,
+          "median_range_m": 0.028258364695325992
+        }
+      ]
+    }
+  ]
+}

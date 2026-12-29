@@ -1,0 +1,62 @@
+/* Garden track: the customise panel of a tapped object (arch gate, planter box, bench) */
+.gdn-panel{position:fixed;z-index:8;top:76px;left:90px;width:236px;max-height:calc(100vh - 96px);display:flex;flex-direction:column;
+  background:#111a2bee;color:#e5ecf6;border:1px solid #94a3b82e;border-radius:14px;box-shadow:0 10px 30px #0008;backdrop-filter:blur(12px);
+  font:12px system-ui,sans-serif;user-select:none;overflow:hidden}
+.gdn-panel[hidden]{display:none}
+.gdn-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:#1e293b;font-size:13px}
+.gdn-head b::before{content:'⚙️ '}
+.gdn-x{background:none;border:0;color:#e5ecf6;font-size:20px;line-height:1;cursor:pointer;padding:0 2px}
+.gdn-body{padding:10px 12px 12px;overflow-y:auto}
+.gdn-sec{margin-bottom:9px}
+.gdn-sec>label{display:flex;justify-content:space-between;gap:6px;color:#8da0b8;font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.gdn-sec>label b{color:#e5ecf6;font-weight:600;text-transform:none;letter-spacing:0}
+.gdn-sec>label small{text-transform:none;letter-spacing:0}
+.gdn-row{display:flex;flex-wrap:wrap;gap:6px}
+.gdn-sw{width:25px;height:25px;border-radius:50%;border:2px solid #ffffff30;cursor:pointer;padding:0;transition:transform .12s,border-color .12s}
+.gdn-sw:hover{transform:scale(1.12)}
+.gdn-sw.on{border-color:#22d3ee;box-shadow:0 0 0 2px #22d3ee55}
+.gdn-sec input[type=range]{width:100%;accent-color:#22d3ee;margin:2px 0 4px}
+.gdn-btn{flex:1;background:#1e293b;border:1px solid #94a3b82e;color:#e5ecf6;border-radius:8px;padding:6px 4px;font:inherit;font-size:11px;cursor:pointer}
+.gdn-btn:hover{background:#273449}
+.gdn-btn.on{background:#0e7490;border-color:#22d3ee}
+.gdn-btn:disabled{opacity:.4;cursor:not-allowed}
+.gdn-opts .gdn-opt{flex:1 1 calc(50% - 6px);text-align:left;padding:6px 8px}
+/* Objects tab (in the side panel): catalogue and list of placed objects */
+.gdn-cat{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}
+.gdn-cat-item{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:6px;text-align:left;padding:8px;border-radius:10px;
+  background:#1e293b;border:1px solid #94a3b82e;color:#e5ecf6;cursor:pointer;font:inherit}
+.gdn-cat-item i{grid-row:1/3;font-style:normal;font-size:22px;text-align:center}
+.gdn-cat-item b{font-size:12px}
+.gdn-cat-item small{font-size:10px;color:#8da0b8;line-height:1.25}
+.gdn-cat-item:hover{background:#273449}
+.gdn-cat-item.on{background:#0e7490;border-color:#22d3ee}
+.gdn-cat-item:disabled{opacity:.45;cursor:not-allowed}
+.gdn-note:empty{display:none}
+.gdn-note .gdn-btn{display:block;width:100%;margin-top:6px}
+.gdn-list{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow-y:auto}
+.gdn-item{display:flex;gap:4px;align-items:stretch}
+.gdn-item.on .gdn-name{border-color:#facc15}
+.gdn-name{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:#1e293b;border:1px solid #94a3b82e;color:#e5ecf6;
+  border-radius:8px;padding:6px 8px;font:inherit;font-size:12px;cursor:pointer}
+.gdn-name small{color:#8da0b8;font-size:10px;white-space:nowrap}
+.gdn-mini{width:30px;background:#1e293b;border:1px solid #94a3b82e;color:#e5ecf6;border-radius:8px;cursor:pointer;font-size:13px}
+.gdn-mini:hover,.gdn-name:hover{background:#273449}
+.gdn-mini:disabled{opacity:.4;cursor:not-allowed}
+/* position: X / Y boxes and the nudge arrows with their step */
+.gdn-xy{align-items:center}
+.gdn-xy span{font-size:11px;color:#8da0b8;font-weight:700}
+.gdn-xy input{flex:1;min-width:0;background:#0f172a;border:1px solid #94a3b84d;color:#e5ecf6;border-radius:7px;padding:5px 6px;font:inherit;font-size:12px}
+.gdn-pad{margin-top:6px}
+.gdn-pad>.gdn-btn{flex:0 0 34px;font-size:13px}
+.gdn-steps{display:flex;gap:4px;flex:1}
+.gdn-steps .gdn-btn{padding:6px 2px}
+/* road surface: a picture of each surface, three to a row */
+.gdn-rg{margin:8px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.gdn-roads{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gdn-road-item{display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:9px;background:#1e293b;border:2px solid #94a3b82e;color:#e5ecf6;cursor:pointer;font:inherit;text-align:center}
+.gdn-road-item i{display:block;height:38px;border-radius:6px;background-size:220% auto;background-position:center}
+.gdn-road-item span{font-size:10.5px;line-height:1.2}
+.gdn-road-item:hover{background:#273449}
+.gdn-road-item.on{border-color:#22d3ee;background:#123a4a}
+.gdn-road-item:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:760px){.gdn-panel{left:8px;right:8px;width:auto;top:70px;max-height:45vh}}

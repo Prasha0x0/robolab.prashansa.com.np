@@ -1,0 +1,8 @@
+node_modules/
+.astro/
+dist/
+.wrangler/
+reports/
+*.tmp
+public/data/
+public/credits.txt

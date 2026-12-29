@@ -1,0 +1,35 @@
+name: Simulator
+on: [push, pull_request]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: sim
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node --test --test-shard=${{ matrix.shard }}/3 tests/*.test.mjs
+  production:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: npm ci
+      - run: find src tools checks -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+      - run: uv run --with pillow python -m unittest discover -s tests -p 'test_*.py'
+      - run: uv run python -m unittest discover -s tools -p 'test_*.py'
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke

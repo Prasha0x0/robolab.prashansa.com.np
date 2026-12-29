@@ -1,0 +1,294 @@
+{
+  "software_version": "15.10.22",
+  "sample_rate_hz": 5,
+  "image_interval_s": 0.2,
+  "camera": {
+    "width": 640,
+    "height": 480,
+    "fx": 342.75552161810754,
+    "fy": 342.75552161810754,
+    "cx": 320,
+    "cy": 240,
+    "distortion_model": "plumb_bob",
+    "D": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "K": [
+      342.75552161810754,
+      0,
+      320,
+      0,
+      342.75552161810754,
+      240,
+      0,
+      0,
+      1
+    ],
+    "frame_id": "camera_optical",
+    "optical_axes": "x right, y down, z forward",
+    "mount_body_xyz_m": [
+      0.13300000000000012,
+      8.881784197001252e-16,
+      0.17258940000000006
+    ],
+    "mount_yaw_pitch_roll_deg": [
+      0,
+      0,
+      0
+    ],
+    "clearance": {
+      "configured_body_xyz_m": [
+        0.133,
+        0,
+        0.1725894
+      ],
+      "effective_body_xyz_m": [
+        0.13300000000000012,
+        8.881784197001252e-16,
+        0.17258940000000006
+      ],
+      "clearance_adjusted": false,
+      "near_m": 0.0015,
+      "clearance_radius_m": 0.004250639060792684
+    }
+  },
+  "robot": {
+    "type": "4-wheel skid steer",
+    "mass_kg": 3.99822528,
+    "wheel_speed_error": {
+      "enabled": false,
+      "wheels": "all",
+      "max_pct": 2,
+      "per_wheel_pct": {
+        "front_left": -1.02,
+        "front_right": 1.99,
+        "rear_left": -1.42,
+        "rear_right": 1
+      },
+      "side_pct": {
+        "left": -1.22,
+        "right": 1.49
+      },
+      "model": "motor no-load angular speed is scaled by 1 + side error; tyre contact and torque determine ground speed; side errors are averages of the chosen wheel errors"
+    },
+    "track_width_m": 0.251018,
+    "wheel_radius_m": 0.0675,
+    "max_speed_mps": 0.42411500823462206,
+    "encoder_ticks_per_rev": 1200,
+    "pwm": "+-255, deadband 35, left/right channels",
+    "battery": "Editable 3S voltage sag / energy model; empirical motor current estimates"
+  },
+  "tof": {
+    "count": 4,
+    "model": "VL53L0X-inspired configurable approximation",
+    "fov_deg": 25,
+    "rays_per_sensor": 9,
+    "range_m": [
+      0.03,
+      2
+    ],
+    "parameters": {
+      "hz": 4,
+      "min": 0.03,
+      "max": 2,
+      "sigma": 0.005,
+      "rangeSigma": 0.005,
+      "bias": 0,
+      "scale": 1,
+      "latency": 0.03,
+      "jitter": 0.005,
+      "dropout": 0.01,
+      "reflectanceLoss": 0,
+      "biases": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "gyroBias": 0.4,
+      "gyroSigma": 0.25,
+      "accelBias": 0,
+      "accelSigma": 0.05,
+      "encoderDropout": 0
+    },
+    "mounts_source_xyz_offset_yaw": [
+      [
+        0.113,
+        0,
+        0.0064,
+        0
+      ],
+      [
+        0.097,
+        0.073,
+        0.0064,
+        1.5707963267948966
+      ],
+      [
+        0.099,
+        -0.0725,
+        0.0064,
+        -1.5707963267948966
+      ],
+      [
+        -0.113,
+        0,
+        0.0064,
+        3.141592653589793
+      ]
+    ],
+    "truth": "gt_tof_* is the capped geometric range, not an uncapped optical measurement"
+  },
+  "units": "SI (m, s, deg, A, V); tof in metres, pwm 8-bit signed",
+  "column_roles": {
+    "legacy_ground_truth": [
+      "x_m",
+      "y_m",
+      "yaw_deg",
+      "v_mps",
+      "omega_dps",
+      "accel_mps2"
+    ],
+    "training_inputs": [
+      "sim_time_s",
+      "enc_left_ticks",
+      "enc_right_ticks",
+      "odom_x_m",
+      "odom_y_m",
+      "odom_yaw_deg",
+      "imu_ax_mps2",
+      "imu_ay_mps2",
+      "imu_gz_dps",
+      "imu_yaw_deg",
+      "tof_front_m",
+      "tof_left_m",
+      "tof_right_m",
+      "tof_back_m",
+      "tof_front_ok",
+      "tof_left_ok",
+      "tof_right_ok",
+      "tof_back_ok",
+      "tof_min_m",
+      "image",
+      "imu_az_mps2",
+      "run_id",
+      "frame_id",
+      "image_capture_sim_s",
+      "sensor_acquisition_sim_s",
+      "sensor_delivery_sim_s",
+      "sensor_sequence",
+      "sensor_age_s",
+      "tof_front_status",
+      "tof_left_status",
+      "tof_right_status",
+      "tof_back_status"
+    ],
+    "ground_truth": [
+      "sim_time_s",
+      "slip_left_ratio",
+      "slip_right_ratio",
+      "normal_force_N",
+      "run_id",
+      "frame_id",
+      "gt_x_m",
+      "gt_y_m",
+      "gt_z_m",
+      "gt_yaw_deg",
+      "gt_pitch_deg",
+      "gt_roll_deg",
+      "gt_v_mps",
+      "gt_lateral_mps",
+      "gt_omega_dps",
+      "gt_accel_mps2",
+      "gt_tof_front_m",
+      "gt_tof_left_m",
+      "gt_tof_right_m",
+      "gt_tof_back_m",
+      "tip_risk"
+    ],
+    "commands": [
+      "sim_time_s",
+      "mode",
+      "pwm_left",
+      "pwm_right",
+      "duty_left_pct",
+      "duty_right_pct",
+      "run_id",
+      "frame_id"
+    ],
+    "language_annotations": "annotations.jsonl (one caption, visible objects and Q&A per image), captions.csv (the same captions as a table), events.jsonl and events.csv (narration and events with time, zone and image)"
+  },
+  "environment": "Obstacle track and apartment",
+  "depth_frame": "obstacle_track_my8ziztq_1_0000000",
+  "included_frames": [
+    "obstacle_track_my8ziztq_1_0000000",
+    "obstacle_track_my8ziztq_1_0000002",
+    "obstacle_track_my8ziztq_1_0000003",
+    "obstacle_track_my8ziztq_1_0000004",
+    "obstacle_track_my8ziztq_1_0000006",
+    "obstacle_track_my8ziztq_1_0000007",
+    "obstacle_track_my8ziztq_1_0000008",
+    "obstacle_track_my8ziztq_1_0000009",
+    "obstacle_track_my8ziztq_1_0000010",
+    "obstacle_track_my8ziztq_1_0000011",
+    "obstacle_track_my8ziztq_1_0000012",
+    "obstacle_track_my8ziztq_1_0000014",
+    "obstacle_track_my8ziztq_1_0000015",
+    "obstacle_track_my8ziztq_1_0000016",
+    "obstacle_track_my8ziztq_1_0000017",
+    "obstacle_track_my8ziztq_1_0000019",
+    "obstacle_track_my8ziztq_1_0000020",
+    "apartment_my8zmb9t_1_0000000",
+    "apartment_my8zmb9t_1_0000003",
+    "apartment_my8zmb9t_1_0000005",
+    "apartment_my8zmb9t_1_0000007",
+    "apartment_my8zmb9t_1_0000010",
+    "apartment_my8zmb9t_1_0000014",
+    "apartment_my8zmb9t_1_0000018",
+    "apartment_my8zmb9t_1_0000022",
+    "apartment_my8zmb9t_1_0000024",
+    "apartment_my8zmb9t_1_0000028",
+    "apartment_my8zmb9t_1_0000031",
+    "apartment_my8zmb9t_1_0000034"
+  ],
+  "source_telemetry_rows": 59,
+  "source_rgb_frames": 29,
+  "runs": [
+    {
+      "room": "track",
+      "run_id": "obstacle_track_my8ziztq_1",
+      "first_frame_id": "obstacle_track_my8ziztq_1_0000000",
+      "last_frame_id": "obstacle_track_my8ziztq_1_0000020",
+      "source_rows": 21,
+      "source_rgb_frames": 17,
+      "included_frames": 17,
+      "from_sim_s": 0.25,
+      "to_sim_s": 4.09166667,
+      "displacement_m": 1.51,
+      "quality": "PASS_WITH_WARNINGS",
+      "quality_warning_codes": [
+        "invalid_tof"
+      ]
+    },
+    {
+      "room": "apartment",
+      "run_id": "apartment_my8zmb9t_1",
+      "first_frame_id": "apartment_my8zmb9t_1_0000000",
+      "last_frame_id": "apartment_my8zmb9t_1_0000034",
+      "source_rows": 38,
+      "source_rgb_frames": 12,
+      "included_frames": 12,
+      "from_sim_s": 0.25,
+      "to_sim_s": 3.85,
+      "displacement_m": 1.2679,
+      "quality": "PASS_WITH_WARNINGS",
+      "quality_warning_codes": [
+        "invalid_tof"
+      ]
+    }
+  ]
+}

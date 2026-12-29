@@ -1,0 +1,13 @@
+---
+import config,{routes} from '../../site.config.mjs';
+import chromeUrl from '../scripts/chrome.ts?worker&url';
+const links=routes.slice(1);
+---
+<header class:list={['mast',{'over-film':Astro.url.pathname==='/'}]}>
+<a class="brand" href="/"><img src="/favicon.svg" width="29" height="29" alt=""/>{config.name}</a>
+<nav class="desktop-links" aria-label="Primary">{links.map(route=><a href={route} aria-current={Astro.url.pathname===route?'page':undefined}>{route.split('/')[1]}</a>)}</nav>
+<a class="drive" href="/sim/">Drive the robot <span aria-hidden="true">↗</span></a>
+<details class="mobile-menu"><summary aria-label="Menu for navigation and display settings">Menu</summary><div class="menu-panel">
+<nav aria-label="Pages">{links.map(route=><a href={route} aria-current={Astro.url.pathname===route?'page':undefined}>{route.split('/')[1]}</a>)}</nav>
+<button hidden id="theme-toggle" type="button">Theme</button><button hidden id="still-toggle" aria-pressed="false" type="button">Page motion</button></div></details>
+</header><script is:inline src={chromeUrl} type="module"></script>

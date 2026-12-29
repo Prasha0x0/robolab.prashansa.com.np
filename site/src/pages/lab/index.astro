@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import Fan from '../../components/Fan.astro';
+import Replay from '../../components/Replay.astro';
+import '../../styles/story.css';
+---
+<Base title="Range lab"><article class="publication story-book">
+<header class="story-intro" id="range"><p class="folio">RoboLab · Range lab</p><h1>Find the first hit.</h1><p>Drag the box by its handle, or use the two sliders. Its front face is 32 cm wide. A solid line ends at a return. A dashed line reaches the sensor’s limit.</p></header>
+<Fan interactive/>
+<section class="story-intro"><h2>Read the gap.</h2><p>At a forward distance <i>d</i>, a ray angled by θ travels <code>d / cos(θ)</code> to the box’s front plane. If it crosses the face, the sensor keeps that return. The shortest return sets the distance. When all nine miss, the display reads 2 m.</p><p>This plan view isolates the geometry. Inside the simulator, noise and delivery time also affect the reading you save.</p></section>
+<Replay/></article></Base>

@@ -1,0 +1,15 @@
+{
+  "name": "RoboLab",
+  "short_name": "RoboLab",
+  "description": "Drive a simulated rover and follow a camera frame and four range readings into its recording.",
+  "start_url": "/",
+  "display": "browser",
+  "theme_color": "#f3f0e7",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

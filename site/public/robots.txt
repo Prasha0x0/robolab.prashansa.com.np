@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://robolab.prashansa.com.np/sitemap.xml

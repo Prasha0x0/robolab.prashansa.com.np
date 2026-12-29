@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use RoboLab, please cite this software."
+title: "RoboLab: Indoor Robot Dataset Studio"
+version: "15.10.22-r74"
+type: software
+authors:
+  - name: Prasha0x0
+  - name: X79Hacker
+  - name: benkyo-binit
+license: MIT

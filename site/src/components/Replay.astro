@@ -1,0 +1,62 @@
+---
+import {rows as recordedRows,directions,columnCount} from '../data/sample';
+import {rangeReading} from '../scripts/story-range';
+interface Index {runs: {run_id:string;room:string}[]; frames:{frame_id:string;regions:{label:string;valid_samples:number;median_range_m:number|null}[]}[]}
+const indices=Object.values(import.meta.glob<Index>('../../../data/sample/index.json',{eager:true,import:'default'}));
+const index=indices[0];
+const runs=[...new Set(recordedRows.map(r=>r.run_id))];
+const rows=runs.flatMap(run=>recordedRows.filter(r=>r.run_id===run).sort((a,b)=>Number(a.sim_time_s)-Number(b.sim_time_s)));
+const first = rows[0];
+const fields = Object.keys(first);
+const groups = [
+  ['Capture', /^(timestamp|sim_time|sample$|operator|lap$|mode$|run_id|frame_id|image$|img_|image_capture)/],
+  ['Motion', /^(x_m|y_m|yaw_deg|v_mps|omega_dps|accel_mps2)$/],
+  ['Drive & power', /^(v_left|v_right|rpm_|pwm_|duty_|dir_|enc_|motor_|batt_)/],
+  ['Estimated state', /^(odom_|dist_travelled|imu_|wheel_odometry)/],
+  ['Range', /^(tof_|obstacle_stop|sensor_)/],
+  ['Room', /^(person_|cart_|door_|time_of_day|daylight|bulbs_)/],
+  ['Dynamics', /^(slip_|traction_|normal_force|physics_|control_source|wheel_normal|tip_risk)/],
+  ['Ground truth', /^gt_/],
+  ['Diagnostics', /.*/]
+] as const;
+const columns = fields.map((key,index)=>({key,index,group:groups.findIndex(([,pattern])=>pattern.test(key))}));
+const plots = runs.map(run=>{
+  const samples = rows.filter(r=>r.run_id===run);
+  const xs=samples.map(r=>Number(r.x_m)), ys=samples.map(r=>Number(r.y_m));
+  const left=Math.min(...xs), right=Math.max(...xs), bottom=Math.min(...ys), top=Math.max(...ys);
+  const scale=Math.min(168/Math.max(.25,right-left),92/Math.max(.25,top-bottom));
+  const scaleMetres=scale>=160 ? .25 : scale>=70 ? .5 : 1;
+  return {run,scalePixels:scaleMetres*scale,scaleMetres,points:samples.map((r,i)=>({frameId:r.frame_id,x:110+(xs[i]-(left+right)/2)*scale,y:70-(ys[i]-(top+bottom)/2)*scale}))};
+});
+const frames=rows.map(r=>{
+ const plot=plots.find(p=>p.run===r.run_id)!;
+ const point=plot.points.find(p=>p.frameId===r.frame_id)!;
+ const room=index?.runs.find(run=>run.run_id===r.run_id)?.room??'track';
+ const regions=index?.frames.find(f=>f.frame_id===r.frame_id)?.regions??[];
+ const depth=regions.filter(region=>region.valid_samples>0 && typeof region.median_range_m==='number')
+   .map(region=>region.label+' · '+region.valid_samples+' returns · median range '+region.median_range_m!.toFixed(3)+' m').join('\n');
+ return {values:fields.map(k=>r[k]),x:point.x,y:point.y,run:r.run_id,room,depth};
+});
+const point=frames[0];
+---
+<section class="recording" id="captures" data-replay data-fields={JSON.stringify(fields)} data-frames={JSON.stringify(frames)}>
+<header class="story-intro"><p class="folio">The recording</p><h2>One instant, end to end.</h2><p>Slide through the saved rows. Follow the rover’s position, look through its camera and check what each of its four range sensors reported.</p></header>
+<div class="replay-console">
+  <figure class="replay-camera"><img data-camera loading="lazy" width={first.img_w} height={first.img_h} src={'/data/sample/'+first.image} alt={'Onboard camera at sample '+first.sample}/><figcaption><span data-room>{point.room}</span> · onboard camera · sample <span data-sample>{first.sample}</span></figcaption></figure>
+  <div class="replay-readings"><h3>Position on the floor</h3>
+  <svg viewBox="0 0 220 140" role="img" aria-label="Recorded path with the rover facing along its heading"><defs><pattern id="plot-grid" width="22" height="20" patternUnits="userSpaceOnUse"><path d="M22 0H0V20" fill="none" stroke="#3c5363"/></pattern></defs><rect width="220" height="140" fill="url(#plot-grid)"/>
+  <path d="M202 26V10m-3 5 3-5 3 5" stroke="#ffda69" fill="none"/><text x="191" y="23" font-size="9" fill="#fff">N</text>
+  {plots.map(p=><g data-path={p.run} visibility={p.run===first.run_id?'visible':'hidden'}><polyline points={p.points.map(v=>v.x+','+v.y).join(' ')} fill="none" stroke="#f4f1dc" stroke-width="2"/>
+  <path d={`M12 123v4h${p.scalePixels}v-4`} fill="none" stroke="#c7dbe2"/><text x="12" y="119" fill="#eaf2ee" font-size="10">{p.scaleMetres} m</text></g>)}
+  <path data-rover d="M10 0L-6 -5L-4 0L-6 5Z" fill="#ffda69" transform={`translate(${point.x} ${point.y}) rotate(${-Number(first.yaw_deg)})`}/></svg>
+  <p class="coordinates" data-coordinates>x {first.x_m} m · y {first.y_m} m · {first.yaw_deg}°</p>
+  <h3>Range readings</h3>
+  <dl class="ranges">{directions.map(d=><div><dt>{d}</dt><dd><span data-distance={d}>{rangeReading(first,d)}</span></dd></div>)}</dl><p class="coordinates" data-depth hidden={!point.depth}>{point.depth}</p></div>
+</div>
+<div class="replay-control">{runs.length>1 && <label>Room <select data-run>{runs.map(run=><option value={run}>{frames.find(frame=>frame.run===run)?.room}</option>)}</select></label>}<button type="button" data-play-replay hidden>Play replay</button><label for="replay-position">Recording position</label><input type="range" id="replay-position" data-playhead min="0" max={rows.length-1} step="1" value="0" aria-valuetext={'Sample '+first.sample}/><output data-clock>+0.000 s</output></div>
+<header class="story-intro"><p class="folio">The export</p><h2>Across one row.</h2><p>Pull the strip sideways to explore all {columnCount} fields. Each number above a field marks its place in the CSV. A dash marks an empty cell.</p></header>
+<div class="field-strip" tabindex="0" role="region" aria-label="Scrollable recording fields">
+{groups.map(([title],group)=><section class="field-group" data-group={group}><h3>{title}</h3><dl>{columns.filter(c=>c.group===group).map(c=><div><dt><small>{String(c.index+1).padStart(3,'0')}</small>{c.key}</dt><dd data-field={c.index}>{first[c.key]||'—'}</dd></div>)}</dl></section>)}</div>
+<p class="story-links"><a href="/data/sample.zip" download>Download the recording ↓</a><a href="/data/sample/data.csv">Open the CSV</a><a href="/data/sample/depth.json">Track depth</a>{frames.some(f=>f.room==='apartment')&&<a href="/data/sample/apartment-depth.json">Apartment depth</a>}<a href="/data/sample/metadata.json">Metadata</a></p>
+</section>
+<script src="../scripts/story-replay.ts"></script>

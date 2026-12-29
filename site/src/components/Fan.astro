@@ -1,0 +1,71 @@
+---
+import {tof} from '../data/sample';
+import {scanPlate} from '../data/fan.mjs';
+const {interactive=false}=Astro.props;
+const state=scanPlate(1.25,.12,tof), px=(x:number)=>60+x*300, py=(y:number)=>165-y*300;
+---
+<figure class="range-figure" data-fan>
+<div class="instrument-head"><span>Plan view</span><b>Front sensor</b></div>
+<svg viewBox="0 0 720 330" role="img" aria-label="Nine rays in a 25 degree fan meet the front face of a box. Dots mark returns.">
+<defs><pattern id="scale-grid" width="75" height="75" patternUnits="userSpaceOnUse" x="60" y="15"><path d="M75 0H0V75" fill="none" stroke="#30495b"/></pattern></defs>
+<rect width="720" height="330" fill="#112639"/><rect width="720" height="330" fill="url(#scale-grid)"/>
+<path d="M60 165L646 35A600 600 0 0 1 646 295Z" fill="#1d3849"/>
+{state.rays.map(r=><g class="ray" data-hit={String(r.hit)}><line x1="60" y1="165" x2={px(r.x)} y2={py(r.y)}/><circle cx={px(r.x)} cy={py(r.y)} r={r.hit?4:0}/></g>)}
+<g data-box transform={`translate(${px(1.25)} ${py(.12)})`}>
+<rect x="0" y="-48" width="35" height="96" fill="#a06e40" stroke="#f2d2a8" stroke-width="2"/>
+<path d="M3 -45L32 45M32 -45L3 45" stroke="#d5ad7d" stroke-width="3"/>
+<rect x="-1" y="-48" width="3" height="96" fill="#ffdc64"/>
+{interactive && <><circle cx="17" cy="0" r="8" fill="#ffe088" stroke="#142838" stroke-width="3"/><rect x="-12" y="-55" width="59" height="110" fill="transparent"/></>}</g>
+<path d="M26 150H51L61 165 51 180H26Z" fill="#e4e6db"/>
+<g fill="#d6e4ed" font-size="14" font-family="monospace"><text x="53" y="314">0</text><text x="350" y="314">1 m</text><text x="648" y="314">2 m</text></g>
+</svg>
+{interactive && <div class="fan-controls">
+<label>Box distance <input data-x type="range" min=".15" max="2.1" step=".01" value="1.25"/><output data-x-value>1.25 m</output></label>
+<label>Side offset <input data-y type="range" min="-.52" max=".52" step=".01" value=".12"/><output data-y-value>0.12 m</output></label>
+</div>}
+<figcaption><b data-range>{state.nearest.toFixed(3)} m</b><span data-count>{state.hits} of {tof.rays_per_sensor} rays hit the box</span></figcaption>
+</figure>
+<script>
+import {scanPlate} from '../data/fan.mjs';
+import meta from '../../../data/sample/metadata.json';
+for(const figure of document.querySelectorAll<HTMLElement>('[data-fan]')){
+ const x=figure.querySelector<HTMLInputElement>('[data-x]'),y=figure.querySelector<HTMLInputElement>('[data-y]');
+ if(!x || !y)continue;
+ const box=figure.querySelector<SVGGElement>('[data-box]')!;
+ const svg=box.ownerSVGElement!;
+ function draw(){
+  const dx=x!.valueAsNumber,dy=y!.valueAsNumber;
+  const s=scanPlate(dx,dy,meta.tof);
+  figure.querySelector('[data-x-value]')!.textContent=dx.toFixed(2)+' m';
+  figure.querySelector('[data-y-value]')!.textContent=dy.toFixed(2)+' m';
+  figure.querySelector('[data-range]')!.textContent=s.nearest.toFixed(3)+' m';
+  figure.querySelector('[data-count]')!.textContent=s.hits?s.hits+' of 9 rays hit the box':'No hits · maximum range';
+  box.setAttribute('transform',`translate(${60+dx*300} ${165-dy*300})`);
+  figure.querySelectorAll<SVGGElement>('.ray').forEach((g,i)=>{
+    const r=s.rays[i],px=String(60+300*r.x),py=String(165-300*r.y);
+    const line=g.querySelector('line')!,dot=g.querySelector('circle')!;
+    g.dataset.hit=String(r.hit);line.setAttribute('x2',px);line.setAttribute('y2',py);
+    dot.setAttribute('cx',px);dot.setAttribute('cy',py);dot.setAttribute('r',r.hit?'4':'0');
+  });
+ }
+ let offsetX=0,offsetY=0;
+ function local(event:PointerEvent){
+  return new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+ }
+ box.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;
+  const point=local(event);
+  offsetX=point.x-(60+x.valueAsNumber*300);
+  offsetY=point.y-(165-y.valueAsNumber*300);
+  box.setPointerCapture(event.pointerId);
+ });
+ box.addEventListener('pointermove',event=>{
+  if(!box.hasPointerCapture(event.pointerId))return;
+  const point=local(event);
+  x.value=String((point.x-offsetX-60)/300);
+  y.value=String((165-point.y+offsetY)/300);
+  draw();
+ });
+ x.addEventListener('input',draw);y.addEventListener('input',draw);
+}
+</script>
