@@ -87,3 +87,13 @@
  .ledger :is(th,td){padding-block:.18rem}
  .crate-control{top:38%}
 }
+
+.measure .snapshot-reading,[data-tier="stills"] .measure .live-reading{display:none}
+[data-tier="stills"] .measure .snapshot-reading{display:block}
+.reading table{width:100%;max-width:26rem;text-align:right;font-variant-numeric:tabular-nums}
+.reading caption{text-align:left;margin-block:.4rem}
+.reading th{text-transform:capitalize}
+@media(min-width:900px) and (min-aspect-ratio:1/1) and (min-height:651px){
+ .ledger table{width:100%}
+ .frame-cell img{width:clamp(84px,10vw,160px)}
+}

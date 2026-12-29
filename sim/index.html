@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>RoboLab – Indoor Robot Dataset Studio</title>
 <!-- System fonts keep the local build free from external font requests. --></head>
-<body>
+<body data-room="loading">
+<div id="startup" role="status">Opening simulator…</div>
+<main id="room-fallback" hidden>
+<h1 id="room-fallback-title" tabindex="-1">This browser can’t open the 3D room</h1>
+<p id="room-fallback-detail">Driving requires WebGL. You can still work with the simulator’s geometry and recorded data.</p>
+<ul><li><a href="../lab/#range">Try the interactive range lab</a></li>
+<li><a href="../lab/#captures">Explore the recorded drives</a></li>
+<li><a href="./verification.html">Open numerical verification</a></li></ul>
+</main>
 <header id="top"><div class="logo"><span aria-hidden="true">🤖</span><h1>RoboLab</h1></div>
 <div class="crumb"><span><label for="envSel">Environment</label> <select id="envSel"><option value="apartment">Apartment + S-Corridor</option><option value="track">Obstacle Track</option></select></span></div><div class="chips"><span class="chip" id="recChip">○ idle</span><span class="chip mode" id="modeChip">CRUISING</span><span class="chip" id="batChip">🔋 100%</span><span class="chip" id="fpsChip">-- fps</span></div>
 <button id="panels" aria-controls="side" aria-expanded="false">Panels</button></header>
 <nav id="dock"><button id="bPause" title="Pause / resume robot" class=""><i>⏯</i><b>Pause</b></button><button id="bRec" title="Start / stop recording" class=""><i>⏺</i><b>Record</b></button><button id="bShot" title="Save camera frame" class=""><i>📷</i><b>Snapshot</b></button><button id="bExp" title="Export dataset zip" class=""><i>⬇</i><b>Export</b></button><button id="bClr" title="Clear recorded data" class=""><i>🗑</i><b>Clear</b></button><hr><button id="bIso" title="Orbit view" class="on"><i>🧭</i><b>Orbit</b></button><button id="bTop" title="Top-down view" class=""><i>▦</i><b>Top</b></button><button id="bDrive" title="Drive the robot with arrow keys (M)"><i>🕹</i><b>Drive</b></button><button id="bHuman" title="Control a human (H)"><i>🚶</i><b>Human</b></button><button id="bFollow" title="Follow robot" class=""><i>🎯</i><b>Follow</b></button><button id="bChase" title="Chase view: the camera follows behind the robot and turns with it; walls never hide it (G)"><i>🎬</i><b>Chase</b></button><button id="bCam" title="Bot cam: full-screen view from the robot camera (B)"><i>🎥</i><b>Bot cam</b></button><hr><button id="bPath" title="Show path" class="on"><i>〰</i><b>Path</b></button><button id="bLidar" title="Show ToF beams + FOV" class="on"><i>📡</i><b>Sensors</b></button></nav>
 <aside id="side" aria-labelledby="simControlsTitle"><h2 id="simControlsTitle" class="visually-hidden">Simulator controls</h2>
-<div class="card cam"><h3>Front camera <span class="chip" id="camres">1920×1080</span></h3><div id="camf"><span>FRONT CAM · 70° FOV</span></div></div>
+<div class="card cam"><h3>Front camera <span class="chip" id="camres">1920×1080</span></h3><label id="software-preview" hidden><input id="enable-preview" type="checkbox"> Show live preview</label><div id="camf"><span>FRONT CAM · 70° FOV</span></div></div>
 <div class="tabs"><button data-t="live" class="on">Live</button><button data-t="build">Build</button><button data-t="data">Dataset</button><button data-t="light">Lights</button><button data-t="set">Settings</button><button data-t="physics">Physics</button><button data-t="research">Research</button><button data-t="visual">Visuals</button><button data-t="tests" hidden>Tests</button></div>
 <section id="t-live" class="pane on">
 <div class="grid2"><div class="card"><h3>Speed</h3><svg viewBox="0 0 120 70" class="gauge"><path d="M10 62A50 50 0 0 1 110 62" class="bg"/><path id="gV" d="M10 62A50 50 0 0 1 110 62"/><text x="60" y="50" id="gVt">0.00</text><text x="60" y="66" class="u">m/s</text></svg><div class="kv"><span>Mode</span><b id="mode">--</b></div></div>
@@ -28,11 +36,11 @@
 <div class="card"><h3>Live log</h3><div class="scroll"><table><thead><tr><th>t</th><th>mode</th><th>v</th><th>PWM L</th><th>PWM R</th><th>F</th><th>L</th><th>R</th><th>B</th></tr></thead><tbody id="tbody"></tbody></table></div></div><div class="card"><h3>Language comments <small>auto-written for critical events</small></h3><div id="evlog"></div></div></section>
 <section id="t-light" class="pane"></section>
 <section id="t-physics" class="pane"></section><section id="t-research" class="pane"></section><section id="t-visual" class="pane"></section><section id="t-tests" class="pane"></section>
-<section id="t-set" class="pane"><div class="card"><h3>Capture settings</h3><label>Recording operator <input id="operator" maxlength="40" value="visitor"></label>
-<label>Resolution <select id="sRes"><option value="640x480">VGA 640×480</option><option value="896x896">Square 896×896</option><option value="1280x720">HD 720p</option><option value="1920x1080" selected>Full HD 1080p</option><option value="2560x1440">2K 1440p</option><option value="3840x2160">4K UHD</option></select></label>
+<section id="t-set" class="pane"><div class="card"><h3>Capture settings</h3><label>Recording label (optional) <input id="operator" maxlength="40" value="visitor"></label>
+<label>Resolution <select id="sRes"><option value="320x240">QVGA 320×240</option><option value="640x480">VGA 640×480</option><option value="896x896">Square 896×896</option><option value="1280x720">HD 720p</option><option value="1920x1080" selected>Full HD 1080p</option><option value="2560x1440">2K 1440p</option><option value="3840x2160">4K UHD</option></select></label>
 <label>Format <select id="sFmt"><option value="png">PNG</option><option value="jpg">JPG (smaller)</option></select></label>
 <label>Telemetry target <select id="sHz"><option value="4">4 Hz · matches Pi collector</option><option value="5" selected>5 Hz</option><option value="10">10 Hz</option><option value="20">20 Hz</option><option value="30">30 Hz</option><option value="60">60 Hz</option></select></label>
-<label>Image every <select id="sEvery"><option value="0.1">0.1 s · 10 Hz</option><option value="0.2" selected>0.2 s · 5 Hz</option><option value="0.25">0.25 s · 4 Hz</option><option value="0.3">0.3 s</option><option value="0.4">0.4 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option></select></label>
+<label>Image every <select id="sEvery"><option value="0.1">0.1 s · 10 Hz</option><option value="0.2" selected>0.2 s · 5 Hz</option><option value="0.25">0.25 s · 4 Hz</option><option value="0.3">0.3 s</option><option value="0.4">0.4 s</option><option value="0.5">0.5 s · 2 Hz</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option></select></label>
 <label>Max images <input id="nMax" type="number" value="150" min="1"></label>
 <label>ZIP checkpoint every <input id="nBatch" type="number" value="0" min="0"> imgs · cumulative (0 = off)</label>
 <label>ToF noise <select id="sNoise"><option value="0">none</option><option value="0.01" selected>±1 cm</option><option value="0.03">±3 cm</option></select></label>
@@ -40,7 +48,7 @@
 <button id="bDir">📁 Save to folder</button></div></section>
 </aside>
 <main id="simScene" aria-label="Robot simulation"><div id="tof" hidden></div><div id="toast"></div>
-<div id="startup" role="status">Opening simulator…</div>
+
 <div id="touchDrive" aria-label="Drive controls" role="group">
 <span>Full studio controls work best on desktop.</span>
 <button type="button" data-key="ArrowUp" aria-label="Forward">↑</button>

@@ -25,6 +25,7 @@ try {
     page.on('response', response => {if (response.status() >= 400) errors.push(response.status()+' '+new URL(response.url()).pathname);});
     await page.goto(root + (mobile ? '?environment=apartment' : ''));
     await page.waitForFunction(() => !document.getElementById('startup') && document.getElementById('bDrive').classList.contains('on'));
+    assert.equal(await page.locator('body').getAttribute('data-graphics'), 'software');
     const metrics = await page.evaluate(() => ({
       ready_ms: Math.round(performance.now()),
       resource_bytes: performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).reduce((sum,r)=>sum+r.decodedBodySize,0),
@@ -37,6 +38,7 @@ try {
     assert.equal(await page.locator('#envSel').inputValue(), mobile ? 'apartment' : 'track');
     await page.waitForFunction(() => document.getElementById('sPos').textContent.includes(','));
     const start = await page.locator('#sPos').textContent();
+    const driveStarted=performance.now();
     if (mobile) {
       assert.ok(await page.locator('#touchDrive').isVisible());
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -45,19 +47,31 @@ try {
     } else await page.keyboard.down('ArrowUp');
     try { await page.waitForFunction(pos => document.getElementById('sPos').textContent !== pos, start); }
     finally { if (mobile) await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]}); else await page.keyboard.up('ArrowUp'); }
-    if (!mobile) {
+    console.log('Drive response',Math.round(performance.now()-driveStarted),'ms');
+    {
+      await page.locator('#panels').click();
       await page.locator('[data-t="set"]').click();
-      await page.locator('#sRes').selectOption('640x480');
+      assert.equal(await page.locator('#sRes').inputValue(),'320x240');
+      assert.equal(await page.locator('#sFmt').inputValue(),'jpg');
+      assert.equal(await page.locator('#sEvery').inputValue(),'0.5');
       assert.equal(await page.locator('#operator').inputValue(),'visitor');
       await page.locator('#operator').fill('field-study');
       await page.locator('#operator').press('Tab');
+      await page.locator('#panels').click();
       console.log('Record after drive');
       await page.locator('#bRec').click();
-      await page.waitForFunction(() => /[1-9]\d*\s*(img|image|frame)/i.test(document.getElementById('rst').textContent));
-      await page.waitForFunction(() => {
-        const match = document.querySelector('#recChip').textContent.match(/REC ([\d.]+) s sim/);
-        return match && Number(match[1]) >= 10.5;
-      }, null, {timeout: 480000});
+      const started = performance.now();
+      try {
+        await page.waitForFunction(() => {
+          const match = document.querySelector('#recChip').textContent.match(/REC ([\d.]+) s sim/);
+          return match && Number(match[1]) >= 10.5;
+        }, null, {timeout: 120000, polling: 250});
+      } catch (error) {
+        const progress = await page.locator('#recChip').textContent({timeout: 5000});
+        const counts = await page.locator('#rst').textContent({timeout: 5000});
+        throw Error('Recording did not reach 10.5 simulation seconds. Last status: '+progress+'; '+counts,{cause:error});
+      }
+      console.log('Recording wall time',((performance.now()-started)/1000).toFixed(1),'s');
       console.log('Export recording');
       const download = page.waitForEvent('download');
       await page.locator('#bExp').click();

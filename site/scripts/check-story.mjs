@@ -162,7 +162,12 @@ await withBrowser(async (origin, browser) => {
   for (const video of await videos.all()) {
     await video.scrollIntoViewIfNeeded();
     assert.equal(await video.getAttribute('src'), null);
-    assert.ok(await video.getAttribute('poster'));
+    await video.evaluate(el=>new Promise((resolve,reject)=>{
+      if(el.hasAttribute('poster'))return resolve();
+      const observer=new MutationObserver(()=>{observer.disconnect();clearTimeout(limit);resolve();});
+      const limit=setTimeout(()=>{observer.disconnect();reject(Error('Gallery poster did not load near the viewport'));},5000);
+      observer.observe(el,{attributes:true,attributeFilter:['poster']});
+    }));
   }
   if (await videos.count()) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });

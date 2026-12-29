@@ -20,6 +20,6 @@ const media=stills.length||loops.length?[...stills.slice(0,1),...loops,...stills
 <div class="sim-gallery">{media.map(item=>{
  const stem=item.src.split('/').at(-1)!.split('.')[0];
  const [label,caption]=names[stem]??[item.video?'In motion':'Simulator view',item.caption];
- return <figure><div class="capture-screen">{item.video?<video loading="lazy" poster={item.poster} width={item.width} height={item.height} data-loop={item.video} muted loop playsinline preload="none" aria-label={caption}></video>:<img src={item.poster} loading="lazy" width={item.width} height={item.height} alt={caption}/>}</div><figcaption><b>{label}</b><span>{caption}</span></figcaption></figure>
+ return <figure><div class="capture-screen">{item.video?<video data-poster={item.poster} width={item.width} height={item.height} data-loop={item.video} muted loop playsinline preload="none" aria-label={caption}></video>:<img src={item.poster} loading="lazy" decoding="async" width={item.width} height={item.height} alt={caption}/>}</div><figcaption><b>{label}</b><span>{caption}</span></figcaption></figure>
 })}</div>
 <script src="../scripts/story-loops.ts"></script>

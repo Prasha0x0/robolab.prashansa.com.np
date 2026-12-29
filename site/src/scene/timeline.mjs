@@ -1,5 +1,5 @@
 export const duration = 26;
-export const chapterStarts = [0, 5, 9, 14, 19, 23];
+export const chapterStarts = [0, 5, 9, 15.7, 19.35, 23];
 export const chapterNames = ['The track', 'Power on', 'Four fans', 'Camera depth', 'One sample', 'The log'];
 
 export function ease(time, start, end) {

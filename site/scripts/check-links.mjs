@@ -64,7 +64,7 @@ for (const file of [...files].filter(name => name.endsWith('.html') && !name.sta
     if (el.tagName === 'meta' && attrs.name?.toLowerCase() === 'robots') {
       doc.noindex ||= /\bnoindex\b/i.test(attrs.content);
     }
-    for (const key of ['href', 'src', 'action', 'formaction', 'poster', 'cite']) {
+    for (const key of ['href', 'src', 'action', 'formaction', 'poster', 'data-poster', 'data-loop', 'cite']) {
       if (key in attrs) doc.refs.push(attrs[key]);
     }
     if (el.tagName === 'object' && attrs.data) doc.refs.push(attrs.data);

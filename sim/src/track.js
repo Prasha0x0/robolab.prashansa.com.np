@@ -55,7 +55,8 @@ import './style.css';
 const dark=true;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x0b1220);
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const softwareGraphics = document.body.dataset.graphics === 'software';
+const renderer=new THREE.WebGLRenderer({antialias:!softwareGraphics});
 const frameProfiler=new FrameProfiler();
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
@@ -673,7 +674,7 @@ function META(){const vf=70*Math.PI/180,fy=CAP.h/2/Math.tan(vf/2);return{...PX.m
  robot:{type:'4-wheel skid steer',mass_kg:ROBOT_KG,wheel_speed_error:wheelErrInfo(),track_width_m:TW,wheel_radius_m:WR,max_speed_mps:VMAX,encoder_ticks_per_rev:TPR,pwm:'+-255, deadband 35, left/right channels',battery:'Editable 3S voltage sag / energy model; empirical motor current estimates'},
  tof:LAB.sensorMetadata(),camera:LAB.cameraMetadata()}}
 async function writeFile(nm,b){try{const p=nm.split('/');let d=CAP.dir;for(const s of p.slice(0,-1))d=await d.getDirectoryHandle(s,{create:true});const f=await d.getFileHandle(p[p.length-1],{create:true});const w=await f.createWritable();await w.write(b);await w.close()}catch(e){throw Error('Folder write failed: '+e.message)}}
-function doGrab(){const W=CAP.w,H=CAP.h;if(!hdRT||hdRT.width!==W||hdRT.height!==H){if(hdRT)hdRT.dispose();try{if(!renderer.capabilities.isWebGL2)throw Error('WebGL1');hdRT=new THREE.WebGLMultisampleRenderTarget(W,H);hdRT.samples=4}catch(e){hdRT=new THREE.WebGLRenderTarget(W,H)}}
+function doGrab(){const W=CAP.w,H=CAP.h;if(!hdRT||hdRT.width!==W||hdRT.height!==H){if(hdRT)hdRT.dispose();if(softwareGraphics)hdRT=new THREE.WebGLRenderTarget(W,H);else try{if(!renderer.capabilities.isWebGL2)throw Error('WebGL1');hdRT=new THREE.WebGLMultisampleRenderTarget(W,H);hdRT.samples=4}catch(e){hdRT=new THREE.WebGLRenderTarget(W,H)}}
  hdRT.texture.encoding=renderer.outputEncoding;rcam.aspect=W/H;rcam.updateProjectionMatrix();renderer.setRenderTarget(hdRT);renderer.render(scene,rcam);
  const px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(hdRT,0,0,W,H,px);renderer.setRenderTarget(null);
  rcam.aspect=PW/PH;rcam.updateProjectionMatrix();
@@ -727,7 +728,7 @@ function setRecording(on){
 }
 $('bShot').title='Capture RGB + current object outline ZIP and compare';$('bShot').onclick=()=>{if(grabCb||snapshotBusy)return;snapshotBusy=true;$('bShot').disabled=true;snapshotRequest={image:'images/camera_'+Date.now()+'.'+CAP.ext};grabCb=async(b,task)=>{try{await saveCameraSnapshot(b,await task)}catch(error){toast('Snapshot failed: '+error.message)}finally{snapshotBusy=false;$('bShot').disabled=false;}}};
 wireRecordingControls({record:$('bRec'),exportButton:$('bExp'),clear:$('bClr'),isRecording:()=>recOn,isBusy:()=>exportBusy,setRecording,exportData,onNewRecording:resetRecordingDownloads,clearData:async()=>{await LAB.busy();rows=[];imgs=[];anns=[];evts=[];savedImages=0;annSet.clear();lastImg='';LAB.clear();stat()},onError:error=>{$('rst').textContent='Recording failed: '+error.message;console.error(error)}});
-let t=0,last=performance.now();
+let t=0,last=performance.now(),nextDisplay=0;
 const p=new THREE.Vector3(),tan=new THREE.Vector3();
 // Body response runs at 120 Hz. Wheel compliance is visible without delaying the
 // planar pose or adding a repeated, artificial speed penalty at pothole edges.
@@ -781,13 +782,22 @@ function loop(now){
   }
   frameProfiler.mark('ToF rays');
   LAB.updateSensors(tof,PX.drive.time,tofReflectance);recTick(dt,PX.drive.time);if(recOn&&!exportBusy)updateRecordingChip();placeCam();fpCam();if(!(humanOn&&fp))VIS.protectCamera(cam,tgt,dt,{occlusion:follow});wallFade();frameProfiler.mark('Telemetry and UI');
-  VIS.updateDepth?.();frameProfiler.mark('Depth sampling');renderDisplayFrame({renderer,scene,camera:cam,robotCamera:rcam,viewCamera:VIS.depthViewCamera?.()||null,robot,path:pathLine,lidar,fov,botView,width:innerWidth,height:innerHeight,matricesCurrent:true,cameraMode:VIS.cameraMode,primaryViewport:VIS.depthViewport?.(),preview:()=>VIS.previewViewport(),capture:vx=>{if(grabCb)doGrab(vx)}});
+  VIS.updateDepth?.();frameProfiler.mark('Depth sampling');
+  const display=!softwareGraphics || now>=nextDisplay || VIS.depthEnabled();
+  if(softwareGraphics && display)nextDisplay=now+1000/15;
+  if(display || grabCb)renderDisplayFrame({renderer,scene,camera:cam,robotCamera:rcam,viewCamera:VIS.depthViewCamera?.()||null,robot,path:pathLine,lidar,fov,botView,width:innerWidth,height:innerHeight,matricesCurrent:true,cameraMode:VIS.cameraMode,primaryViewport:VIS.depthViewport?.(),preview:()=>VIS.previewViewport(),display,capture:vx=>{if(grabCb)doGrab(vx)}});
   frameProfiler.mark('Render submission');const frameReport=frameProfiler.end(renderer);if(frameReport)VIS.reportPerformance?.(frameReport);
 }
 
 const q=id=>document.getElementById(id);
 // image resolution of recordings and snapshots (Settings → Resolution; 896×896 is square). Kept in the browser.
-initResolution({select:q('sRes'),CAP,maxSide:()=>Math.min(7680,renderer.capabilities.maxTextureSize||7680)});
+if (softwareGraphics) {
+  Object.assign(CAP,{w:320,h:240,mime:'image/jpeg',ext:'jpg',img:.5});
+  q('sRes').value='320x240';
+  q('sFmt').value='jpg';
+  q('sEvery').value='0.5';
+}
+initResolution({select:q('sRes'),CAP,storageKey:softwareGraphics?'rsw_res_software':undefined,maxSide:()=>Math.min(7680,renderer.capabilities.maxTextureSize||7680)});
 q('sFmt').onchange=e=>{CAP.mime=e.target.value=='jpg'?'image/jpeg':'image/png';CAP.ext=e.target.value};
 q('sEvery').onchange=e=>{CAP.img=+e.target.value};
 q('sHz').onchange=e=>{CAP.sp=1/Number(e.target.value)};
@@ -1070,7 +1080,7 @@ const zPlank=cx(1024,1024,(x,s)=>{const n=14,h=s/n;for(let r=0;r<n;r++){let px=-
 // environment reflections (kept subtle)
 const zpm=new THREE.PMREMGenerator(renderer),zes=new THREE.Scene();zes.add(new THREE.Mesh(new THREE.SphereGeometry(20,24,12),new THREE.MeshBasicMaterial({color:0x6b7a90,side:THREE.BackSide})));
 [[0,10,0,12,.5,12],[-8,5,6,.5,6,10],[8,5,-6,.5,6,10]].forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),new THREE.MeshBasicMaterial({color:0xffffff}));m.position.set(a[0],a[1],a[2]);m.material.color.multiplyScalar(5);zes.add(m)});
-scene.environment=zpm.fromScene(zes,.04).texture;
+if (!softwareGraphics) scene.environment=zpm.fromScene(zes,.04).texture;
 const skip=new Set();P.traverse(o=>skip.add(o));const hs={};
 obstacles.forEach(m=>{const mt=m.material;if(!mt||!mt.isMeshStandardMaterial||skip.has(m))return;mt.color.getHSL(hs);
  if(mt.color.getHex()==0x6fb3d2){mt.roughness=.05;mt.envMapIntensity=.8}

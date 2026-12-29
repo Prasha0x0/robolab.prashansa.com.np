@@ -53,7 +53,7 @@ function updateCrate(){
 }
 const label = root.querySelector('output')!;
 const cues = [...root.querySelectorAll<HTMLElement>('.film-cue')];
-const { duration, chapters } = config.film;
+const { duration, chapters, snapshots } = config.film;
 const parameter = new URLSearchParams(location.search).get('film');
 const capture = parameter !== null && parameter.trim() !== '' && Number.isFinite(Number(parameter));
 const wrap = (t: number) => ((t % duration) + duration) % duration;
@@ -128,15 +128,15 @@ function updateCopy() {
     label.textContent = chapters[i].label;
   }
   if (fallback) {
-    fallbackLabels(frame(time),{front:Number(art.dataset.front)});
-    void loadStill(i);
+    fallbackLabels(frame(i===2 ? snapshots[i] : time),{front:Number(art.dataset.front)});
+    if(i!==0)void loadStill(i);
     const next = (i + 1) % chapters.length;
     const end = next === 0 ? duration : chapters[next].start;
     const fade = Math.min(0.35, (end - chapters[i].start) / 2);
-    const loaded = stillImages.has(i);
+    const loaded = i === 0 || stillImages.has(i);
     if (loaded) {
       lastStill = i;
-      if (end - time <= 1) void loadStill(next);
+      if (next !== 0 && end - time <= 1) void loadStill(next);
     }
     const blend = loaded && stillImages.has(next) && !reduced.matches
       ? Math.max(0, 1 - (end - time) / fade)
@@ -313,7 +313,7 @@ function sync() {
         time = wrap(seconds);
         sync();
         draw();
-        if (fallback) await loadStill(current);
+        if (fallback && current!==0) await loadStill(current);
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       },
     };

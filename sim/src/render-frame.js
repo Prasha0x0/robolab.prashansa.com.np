@@ -1,7 +1,7 @@
 // Both visible cameras observe the same simulation instant. Update directional
 // shadow maps once for that instant, and reuse current object matrices for the
 // second view and any capture. Neither geometry nor resolution is reduced.
-export function renderDisplayFrame({renderer,scene,camera,robotCamera,robot,path,lidar,fov,botView=false,viewCamera=null,primaryViewport=null,preview,width,height,cameraMode=()=>{},capture=()=>{},matricesCurrent=false}){
+export function renderDisplayFrame({renderer,scene,camera,robotCamera,robot,path,lidar,fov,botView=false,viewCamera=null,primaryViewport=null,preview,width,height,cameraMode=()=>{},capture=()=>{},matricesCurrent=false,display=true}){
  const auto=scene.autoUpdate,shadowAuto=renderer.shadowMap.autoUpdate,target=renderer.getRenderTarget(),infoAuto=renderer.info?.autoReset;
  if(!matricesCurrent)scene.updateMatrixWorld();scene.autoUpdate=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  const objects=[path,lidar,fov,robot],visibility=objects.map(o=>o.visible);
@@ -9,6 +9,7 @@ export function renderDisplayFrame({renderer,scene,camera,robotCamera,robot,path
  try{
   if(renderer.info){renderer.info.autoReset=false;renderer.info.reset()}
   cameraPass(()=>{const aspect=robotCamera.aspect;try{capture()}finally{robotCamera.aspect=aspect;robotCamera.updateProjectionMatrix();if(renderer.getRenderTarget()!==target)renderer.setRenderTarget(target);renderer.setScissorTest(false);renderer.setViewport(0,0,width,height)}});
+  if(!display)return;
   const main=primaryViewport&&primaryViewport.width>0&&primaryViewport.height>0?primaryViewport:null;
   if(main){renderer.setScissorTest(false);renderer.setViewport(0,0,width,height);renderer.clear();renderer.setScissorTest(true);renderer.setViewport(main.left,height-main.bottom,main.width,main.height);const c=main.clip||main;renderer.setScissor(c.left,height-c.bottom,c.width,c.height)}   // zoomed: the viewport is larger than the window, the scissor keeps it inside
   if(botView)cameraPass(()=>{const eye=viewCamera||robotCamera;eye.aspect=main?main.width/main.height:width/height;eye.updateProjectionMatrix();renderer.render(scene,eye)});else renderer.render(scene,camera);

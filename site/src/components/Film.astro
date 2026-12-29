@@ -13,8 +13,13 @@ const depth=import.meta.glob<{depth:{valid_samples:number}}>(
 const selectionCount=depth['../../../data/film/'+rows[0].patch_file].depth.valid_samples;
 import '../styles/film.css';
 import ranges from '../scene/ranges.json';
-const frontAtStill=Math.min(...ranges.casts.at(-1)![0].filter((mm):mm is number=>mm!==null));
 const {film}=config;
+const fanSnapshotTime=film.snapshots[2];
+const snapshotRanges=ranges.casts.at(-1)!.map(fan=>{
+  const hits=fan.filter((mm):mm is number=>mm!==null);
+  return hits.length ? (Math.min(...hits)/1000).toFixed(3)+' m' : 'no hit within 2 m';
+});
+const frontAtStill=Number.parseFloat(snapshotRanges[0])*1000;
 const {chapters}=film;
 ---
 <section id="film" aria-label="Reading the room, a 26-second film" tabindex="0">
@@ -23,7 +28,7 @@ const {chapters}=film;
     <picture class="film-poster"><source media="(max-aspect-ratio:1/1)" srcset="/film/tall.webp"/><img src="/film/wide.webp" width="1440" height="900" fetchpriority="high" alt=""/></picture>
     <div class="film-stills"></div>
     <div class="instruments">
-      <div class="measure" hidden><span>Front fan · nearest hit</span><b></b></div>
+      <div class="measure" hidden><span class="live-reading">Front fan · nearest hit</span><span class="snapshot-reading">Chapter snapshot · {fanSnapshotTime} s<br/>Front fan · nearest hit</span><b></b></div>
       <div class="depth-key" hidden><b>Modelled camera depth</b><span>Near · 0 m</span><i></i><span>3 m+ · Far</span></div>
       <div class="reveal" hidden>
         <div class="capture"><img src={'/data/film/'+rows[0].image+'.webp'} width={rows[0].img_w} height={rows[0].img_h} alt="" loading="lazy"/><span>Recorded camera<br/><b>Sample {rows[0].sample}</b></span></div>
@@ -47,7 +52,11 @@ const {chapters}=film;
     <div class="scrub"><label for="film-time">Film position</label>
     <input type="range" id="film-time" min="0" max={film.duration} step=".01" value="0" aria-valuetext="0 seconds, The circuit"/>
     <div class="marks" aria-hidden="true">{film.chapters.map(c=><span data-time={c.start}></span>)}</div></div>
-    <output for="film-time">The circuit</output><details class="transcript"><summary>Read the film</summary><div class="reading" tabindex="0" role="region" aria-label="Film transcript">{chapters.map(c=><section><h2>{c.title}</h2><p>{c.reading}</p></section>)}</div></details><a href="#story">Skip to story ↓</a>
+    <output for="film-time">The circuit</output><details class="transcript"><summary>Read the film</summary><div class="reading" tabindex="0" role="region" aria-label="Film transcript">{chapters.map(c=><section><h2>{c.title}</h2><p>{c.reading}</p>
+      {c.id==='fans' && <p>In the chapter snapshot at {fanSnapshotTime} seconds, the nearest geometric hits are {directions.map((direction,i)=><span>{direction} {snapshotRanges[i]}{i===3?'.':', '}</span>)}</p>}
+      {c.id==='row' && <p>Sample {rows[0].sample} was saved at {Number(rows[0].sim_time_s).toFixed(3)} simulation seconds. The outlined region contains {selectionCount} depth returns.</p>}
+      {c.id==='log' && <table><caption>Three recorded samples. Ranges in metres.</caption><thead><tr><th scope="col">Sample</th>{directions.map(d=><th scope="col">{d}</th>)}</tr></thead><tbody>{rows.slice(0,3).map(r=><tr><th scope="row">{r.sample}</th>{directions.map(d=><td>{Number(r['tof_'+d+'_m']).toFixed(3)}</td>)}</tr>)}</tbody></table>}
+    </section>)}</div></details><a href="#story">Skip to story ↓</a>
   </div>
 </div>
 </section>

@@ -1,6 +1,8 @@
 #startup {position:fixed;z-index:50;inset:40% auto auto 50%;transform:translateX(-50%);padding:1rem;background:#102236;color:white;border-radius:6px}
 #startup a {color:#95e4da}
 #panels,#touchDrive {display:none}
+body[data-graphics="software"] #panels {display:block}
+body[data-graphics="software"]:not(.panels-open) #side {display:none}
 @media(max-width:700px){
   #top {gap:6px;padding-inline:8px;left:5px;right:5px}
   #top .chips,#top .logo span {display:none}
@@ -18,3 +20,13 @@
   #top .chips:has(#recChip:is(.on,.packaging)) {display:block;position:absolute;top:100%;left:0}
   #top .chips > :not(#recChip) {display:none}
 }
+
+body:not([data-room="ready"]) :is(#top, #dock, #side, #simScene),
+#room-fallback[hidden],
+#software-preview[hidden],
+body[data-graphics="software"]:not([data-live-preview]) #camf {display:none}
+body[data-room="unavailable"] {height:auto;min-height:100%;overflow:auto}
+#room-fallback {position:relative;max-width:40rem;margin:12vh auto;padding:1.5rem;font:1rem/1.55 system-ui;color:#fff}
+#room-fallback h1 {font-size:2rem;line-height:1.15}
+#room-fallback a {color:#95e4da;text-decoration:underline}
+#room-fallback li {margin-block:.7rem}

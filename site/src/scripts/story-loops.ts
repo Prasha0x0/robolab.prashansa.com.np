@@ -17,6 +17,14 @@ function update() {
   }
 }
 if ('IntersectionObserver' in window) {
+  const posters = new IntersectionObserver((entries) => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      const video = target as HTMLVideoElement;
+      video.poster = video.dataset.poster!;
+      posters.unobserve(video);
+    }
+  }, { rootMargin: '200px' });
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -29,9 +37,11 @@ if ('IntersectionObserver' in window) {
     { threshold: [0, 0.25] },
   );
   requestAnimationFrame(() =>
-    requestAnimationFrame(() => videos.forEach((video) => observer.observe(video))),
+    requestAnimationFrame(() => videos.forEach((video) => { posters.observe(video); observer.observe(video); })),
   );
   document.addEventListener('site:still', update);
   document.addEventListener('visibilitychange', update);
   reduced.addEventListener('change', update);
+} else {
+  for (const video of videos) video.poster = video.dataset.poster!;
 }

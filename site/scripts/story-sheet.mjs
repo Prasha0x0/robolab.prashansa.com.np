@@ -16,12 +16,21 @@ await withBrowser(
     await page.evaluate(async () => {
       await window.__film.seek(0);
       await document.fonts.ready;
+      for (const video of document.querySelectorAll('#story video[data-poster]')) {
+        const poster = new Image();
+        poster.src = video.dataset.poster;
+        await poster.decode();
+        video.poster = poster.src;
+      }
       for (const image of document.querySelectorAll('#story img')) {
         image.loading = 'eager';
         await image.decode();
       }
     });
-    const screenshot = await page.screenshot({ fullPage: true });
+    const screenshot = await page.screenshot({
+      fullPage: true,
+      style: '#story .capture-screen { content-visibility: visible; }',
+    });
     const meta = await sharp(screenshot).metadata();
     const starts=Array.from({length:12},(_,i)=>Math.round(i*(meta.height-height)/11));
     const columns=device==='mobile'?4:2,tileHeight=Math.round(tileWidth*height/width),gap=12;

@@ -1,5 +1,5 @@
 // Query the driver off the main thread before starting the live scene.
-const gl = new OffscreenCanvas(1,1).getContext('webgl2');
+const gl = new OffscreenCanvas(1,1).getContext('webgl2', {failIfMajorPerformanceCaveat:true});
 const extension = gl?.getExtension('WEBGL_debug_renderer_info');
 const renderer = gl ? String(gl.getParameter(extension?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)) : '';
 self.postMessage(/swiftshader|llvmpipe|software|softpipe|basic render/i.test(renderer));

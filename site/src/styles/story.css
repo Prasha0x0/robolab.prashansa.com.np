@@ -82,3 +82,14 @@
 .story-book .plate { padding-inline: var(--gutter); }
 .field-group dl > div { flex: 0 0 auto; max-width: calc(100vw - 2 * var(--gutter)); }
 .field-group:last-child { padding-inline-end: var(--gutter); }
+
+#story .capture-screen {
+  aspect-ratio: 16 / 9;
+  content-visibility: auto;
+}
+
+#story .links a {
+  display: flex;
+  align-items: center;
+  min-block-size: 24px;
+}

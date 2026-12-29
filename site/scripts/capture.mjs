@@ -90,7 +90,7 @@ await withBrowser(
           await copyFile(dest, join('dist', path));
         }
       }
-      const representative=[0,7.5,12.85,18.8,22.1,23.95];
+      const representative=film.snapshots;
       for (const [i,c] of film.chapters.entries()) {
         await save(representative[i],1200,750,'film/'+c.id+'.webp');
         await save(representative[i],480,896,'film/'+c.id+'-phone.webp');

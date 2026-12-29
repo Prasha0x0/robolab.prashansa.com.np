@@ -20,6 +20,7 @@ await withBrowser(async (origin, browser) => {
         }
         await scan('initial');
         if (route === '/sim/' && width === 1440) {
+          await page.locator('#panels').click();
           for (const tab of await page.locator('.tabs button:visible').all()) {
             await tab.click();
             await scan(await tab.textContent());
@@ -42,3 +43,35 @@ await withBrowser(async (origin, browser) => {
     }
   }
 },['--use-angle=swiftshader','--enable-unsafe-swiftshader']);
+
+await withBrowser(async (origin, browser) => {
+  const context = await browser.newContext({viewport:{width:390,height:844}});
+  const page = await context.newPage();
+  for (const route of ['/sim/', '/sim/?environment=apartment']) {
+    const response = await page.goto(origin+route);
+    assert.equal(response.status(),200);
+    await page.getByRole('heading',{name:'This browser can’t open the 3D room'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Drive',exact:true}).count(),0);
+    assert.equal(await page.locator('#simScene canvas').count(),0);
+    const {violations}=await new AxeBuilder({page}).analyze();
+    assert.deepEqual(violations.map(v=>({rule:v.id,elements:v.nodes.map(n=>n.target)})),[]);
+    console.log(route,'WebGL disabled: fallback visible, zero axe violations');
+  }
+  await page.getByRole('link',{name:'Try the interactive range lab'}).click();
+  await page.getByRole('heading',{name:'Find the first hit.'}).waitFor();
+  await page.goBack();
+  await page.getByRole('link',{name:'Explore the recorded drives'}).click();
+  const replay=page.locator('#replay-position');
+  const sample=await page.locator('[data-sample]').textContent();
+  await replay.press('ArrowRight');
+  assert.equal(await replay.inputValue(),'1');
+  await page.waitForFunction(before=>document.querySelector('[data-sample]').textContent!==before,sample);
+  await page.goto(origin+'/?film=stills');
+  await page.getByText('Read the film',{exact:true}).click();
+  const transcript=page.getByRole('region',{name:'Film transcript'});
+  assert.equal(await transcript.getByRole('table').getByRole('row').count(),4);
+  assert.match(await transcript.innerText(),/snapshot at 12\.85 seconds/);
+  const {violations}=await new AxeBuilder({page}).include('.transcript').analyze();
+  assert.deepEqual(violations.map(v=>({rule:v.id,elements:v.nodes.map(n=>n.target)})),[]);
+  console.log('No-WebGL lab, keyboard replay and opening transcript passed');
+},['--disable-webgl']);
