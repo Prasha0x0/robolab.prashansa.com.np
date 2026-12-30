@@ -33,7 +33,7 @@ function boot(graphics) {
   const select = document.getElementById('envSel');
   const status = document.getElementById('startup');
   const url = new URL(location.href);
-  const environment = url.searchParams.get('environment') === 'apartment' ? 'apartment' : 'track';
+  const environment = Array.from(select.options).some(o => o.value === url.searchParams.get('environment')) ? url.searchParams.get('environment') : 'track';
   localStorage.removeItem('rsw_users');
   sessionStorage.removeItem('rsw_user');
   sessionStorage.setItem('rsw_env', environment);
@@ -45,7 +45,7 @@ function boot(graphics) {
 
   async function start() {
     status.textContent = 'Loading ' + select.selectedOptions[0].text + '…';
-    const room = environment === 'track' ? await import('./track.js') : await import('./main.js');
+    const room = environment === 'track' ? await import('./track.js') : environment === 'canteen' ? await import('./canteen.js') : await import('./apartment.js');
     status.textContent = 'Preparing surfaces and physics…';
     await room.roomReady;
     document.getElementById('bDrive').click();

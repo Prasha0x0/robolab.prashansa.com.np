@@ -1,7 +1,7 @@
 import {validateLabSettings,labSurface,transferableTerrain} from './physics-test-settings.js';
 export const LAB_TRANSFER_KEY='robolab-lab-transfer-14';
 export const LAB_ACK_KEY='robolab-lab-ack-14';
-export const LAB_DESTINATIONS=['apartment','obstacle track'];
+export const LAB_DESTINATIONS=['apartment','obstacle track','canteen'];
 
 export function labTransfer(settings,destination,scope='profile',now=Date.now()){
  if(!LAB_DESTINATIONS.includes(destination))throw Error('Choose the simulator environment to update');

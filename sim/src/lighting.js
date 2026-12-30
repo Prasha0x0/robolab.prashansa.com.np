@@ -38,7 +38,7 @@ export function initLighting({scene,renderer,cam,sun,bulbs,envKey,toast,actor,on
  const glass=[],fix=[];scene.traverse(o=>{if(o.userData.glass)glass.push(o);if(o.userData.fixture)fix.push({m:o,c:o.material.color.clone(),b:null})});
  const wp=new THREE.Vector3();fix.forEach(f=>{f.m.getWorldPosition(wp);let bd=1e9;B.forEach(b=>{const d=(b.x-wp.x)**2+(b.z-wp.z)**2;if(d<bd){bd=d;f.b=b}})});
  // saved per viewer: clock mode, manual time, brightness, auto switch, bulb states
- const KEY='rsw_light_'+envKey;let S={mode:'real',min:720,gain:1,auto:true,on:{},day:4,unit:'min'};
+ const KEY='rsw_light_'+envKey;let S={mode:envKey==='canteen'?'manual':'real',min:720,gain:1,auto:true,on:{},day:4,unit:'min'};
  try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
  if(/^fast\d/.test(S.mode)){S.day=S.mode==='fast1'?1:4;S.unit='min';S.mode='fast'}   // settings saved by the older fixed speeds
  B.forEach(b=>{if(b.name in S.on)b.on=!!S.on[b.name]});

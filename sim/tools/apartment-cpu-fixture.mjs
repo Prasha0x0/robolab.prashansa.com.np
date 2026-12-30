@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {addCaster} from '../src/caster-model.js';
 import {makeHuman} from '../src/human.js';
 import {populateRoverVisual} from '../src/visual-models.js';
 import {SensorRayIndex} from '../src/sensor-ray-index.js';
@@ -22,16 +23,16 @@ export async function apartmentCPUFixture({legacyShadows=false}={}) {
   class Renderer {constructor(){this.shadowMap={};this.domElement=canvas()}setSize(){}setPixelRatio(){}}
   class PMREM {fromScene(){return {texture:new THREE.Texture()}}}
   let seed=42;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const a=source.slice(source.indexOf('const dark=true;'),source.indexOf('// orbit camera'));
-  const b=source.slice(source.indexOf('// ================= extra realism'),source.indexOf('// ===== controllable human'));
-  const c=source.slice(source.indexOf('const HSPAWN='),source.indexOf('let humanOn='));
-  const d=source.slice(source.indexOf('// soft contact shadows'),source.indexOf('// ===== manual robot'));
-  const body=a+'\nconst fixed=[P,cart,door,...FIXED0];\n'+b+'\n'+c+'\n'+d+`\n
-    [[tb,'dining table'],[sf,'sofa'],[ct,'coffee table'],[sh,'bookshelf'],[cb,'cardboard box'],[bn,'dustbin'],[b2,'small bin'],[pl,'potted plant'],[tv,'TV unit'],[dk,'desk'],[cr,'wooden crate'],[cbx,'small box'],[sb,'bin'],[cart,'trolley'],[door,'sliding glass door'],[zl,'floor lamp'],[zd,'door frame']].forEach(([g,l])=>g.userData.label=l);
-    CURT.forEach(pair=>pair.forEach(m=>m.userData.noBatch=true));
-    return {scene,obstacles,MOV,fixed,P,cart,door,floor,grid,rover,HP,HD,hg};`;
-  const scope=new Function('THREE','document','devicePixelRatio','innerWidth','innerHeight','addEventListener','makeHuman','createRover','DEFAULTS','RoundedBoxGeometry','FrameProfiler','SensorRayIndex','random',body);
-  const f=scope({...THREE,WebGLRenderer:Renderer,PMREMGenerator:PMREM},document,1,1280,720,noop,makeHuman,createRover,DEFAULTS,RoundedBoxGeometry,FrameProfiler,SensorRayIndex,random);
+  const apartment=await readFile(new URL('../src/apartment.js',import.meta.url),'utf8');
+  const build=apartment.slice(apartment.indexOf('function apartmentLayout'),apartment.indexOf('export const roomReady'));
+  const setup=source.slice(source.indexOf('const obstacles=[]'),source.indexOf('// orbit camera'));
+  const player=source.slice(source.indexOf('const HSPAWN='),source.indexOf('let humanOn='));
+  const shadows=source.slice(source.indexOf('// soft contact shadows'),source.indexOf('// ===== manual robot'));
+  const body=build+'\nconst buildLayout=apartmentLayout,scene=new THREE.Scene();\n'+setup+
+    '\nconst fixed=[P,cart,door,...FIXED0];\n'+player+shadows+
+    '\nreturn {scene,obstacles,MOV,fixed,P,cart,door,floor,grid,rover,HP:layout.HP,HD:layout.HD,hg};';
+  const scope=new Function('THREE','document','makeHuman','createRover','DEFAULTS','RoundedBoxGeometry','SensorRayIndex','random','addCaster',body);
+  const f=scope(THREE,document,makeHuman,createRover,DEFAULTS,RoundedBoxGeometry,SensorRayIndex,random,addCaster);
   const materials=new Map();
   const manifest=JSON.parse(await readFile(new URL('../public/visual/materials.json',import.meta.url),'utf8'));
   for(const spec of manifest.materials)materials.set(spec.id,{repeat_m:spec.repeat_m||1,normalScale:spec.normalScale||.45,...Object.fromEntries(['color','normal','roughness','metalness'].filter(k=>spec[k]).map(k=>[k,new THREE.Texture()]))});
