@@ -1,3 +1,5 @@
+import {initRoomViews} from './room-views.js';
+import {recordedAction,captionObjects} from './recorded-action.js';
 import {operator as OP} from './operator.js';
 import {elapsedIntervals} from './recording-clock.js';
 import {saveCameraSnapshot} from './camera-snapshot.js';
@@ -89,14 +91,19 @@ const rc=new THREE.Raycaster(),sensorIndex=new SensorRayIndex();let sensorPanelA
 
 // orbit camera
 let th=0.9,ph=0.9,rad=24;const tgt=new THREE.Vector3(0,0,layout.cameraZ);
-function placeCam(){if(chase)return chaseCam();if(follow)tgt.lerp(FT.position,.1);cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt)}
-// Chase view: the camera stays behind the robot and turns with it; a wall between the robot and the camera pulls the camera in front of the wall
-let chase=false,lookT=0,cpv=.85;const crc=new THREE.Raycaster(),cdir=new THREE.Vector3(),cgo=new THREE.Vector3();
-function chaseCam(){const yaw=robot.rotation.y,want=Math.atan2(-Math.cos(yaw),Math.sin(yaw));
- if(performance.now()-lookT>2000){th+=Math.atan2(Math.sin(want-th),Math.cos(want-th))*.06;ph+=(.85-ph)*.05}   // after the user looks around, swing back behind the robot
- tgt.lerp(cgo.set(robot.position.x,robot.position.y+.3,robot.position.z),.25);
- // Full-volume clearance against the shared physics world is applied after camera placement.
- cpv=ph;cdir.set(Math.sin(cpv)*Math.sin(th),Math.cos(cpv),Math.sin(cpv)*Math.cos(th));cam.position.copy(tgt).addScaledVector(cdir,rad);cam.lookAt(tgt)}
+let chase=false,lookT=-Infinity;
+const chaseTarget=new THREE.Vector3();
+function placeCam(){
+ if(chase){
+   if(performance.now()-lookT>2000){
+     const heading=robot.rotation.y-Math.PI/2;
+     th+=Math.atan2(Math.sin(heading-th),Math.cos(heading-th))*.06;
+     ph+=(.85-ph)*.05;
+   }
+   tgt.lerp(chaseTarget.copy(robot.position).setY(robot.position.y+.3),.25);
+ }else if(follow)tgt.lerp(FT.position,.1);
+ cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt);
+}
 let drag=false,lx=0,ly=0;
 const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
@@ -276,14 +283,15 @@ function hist(){const v=col('v_mps'),pl=col('pwm_left'),pr=col('pwm_right'),T=['
  spark('chV',[[H.v,'#22d3ee']],-.1,.9);spark('chP',[[H.pl,'#fb923c'],[H.pr,'#a78bfa']],-255,255);spark('chT',[[H.f,'#4ade80']],0,2);
  if(recOn){const r=$('tbody');r.insertAdjacentHTML('afterbegin','<tr>'+[LIVE[1],LIVE[5],LIVE[9],LIVE[16],LIVE[17],LIVE[36],LIVE[37],LIVE[38],LIVE[39]].map(x=>'<td>'+x+'</td>').join('')+'</tr>');while(r.rows.length>10)r.deleteRow(-1)}
  $('camres').textContent=CAP.w+'\u00d7'+CAP.h}
-$('bIso').onclick=()=>{follow=false;tgt.set(0,0,layout.cameraZ);ph=.9;th=.9;rad=24};$('bTop').onclick=()=>{follow=false;tgt.set(0,0,layout.cameraZ);ph=.05;th=0;rad=26};let botView=false;const botCam=on=>{botView=on;$('bCam').classList.toggle('on',on);document.body.classList.toggle('botview',on)};$('bCam').onclick=()=>botCam(!botView);
-addEventListener('keydown',e=>{if(e.code==='KeyB'&&!/INPUT|SELECT/.test(document.activeElement.tagName))botCam(!botView)});
-const chaseOn=on=>{chase=on;$('bChase').classList.toggle('on',on);if(on){follow=false;$('bFollow').classList.remove('on');rad=7.5;ph=cpv=.85;lookT=0}else rad=Math.max(rad,6)};
-$('bChase').onclick=()=>chaseOn(!chase);['bIso','bTop','bFollow'].forEach(id=>$(id).addEventListener('click',()=>{if(chase)chaseOn(false)}));
-addEventListener('keydown',e=>{if(e.code==='KeyG'&&!/INPUT|SELECT/.test(document.activeElement.tagName))chaseOn(!chase)});
-// the view turns with the robot by default; starting Drive mode switches it on again
-$('bDrive').addEventListener('click',()=>setTimeout(()=>{if(manualOn&&!chase)chaseOn(true)}));chaseOn(true);
-$('bFollow').onclick=e=>{follow=!follow;e.target.classList.toggle('on',follow);if(follow){ph=.8;rad=6}};
+let botView=false;
+const views=initRoomViews(view=>{
+ botView=view==='bot';follow=view==='follow';chase=view==='chase';
+ if(fp){fp=fpOn=false;hg.visible=humanOn}
+ if(view==='top'||view==='orbit'){
+   tgt.set(0,0,layout.cameraZ);ph=view==='top'?.05:.9;th=view==='top'?0:.9;rad=view==='top'?26:24;
+ }else if(follow){tgt.copy(FT.position);ph=.8;rad=6}
+ else if(chase){tgt.copy(robot.position);tgt.y+=.3;ph=.85;th=robot.rotation.y-Math.PI/2;rad=7.5;lookT=-Infinity}
+});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.pane').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('t-'+b.dataset.t).classList.add('on')});
 
 
@@ -358,8 +366,8 @@ window.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(document.activeElem
  if(e.code=='KeyE')grab();if(e.code=='KeyV'){fp=!fp;fpOn=fp;hg.visible=!fp;ph=fp?1.1:1.0}if(e.code=='KeyC'){shi=(shi+1)%SHC.length;HU.mats.sh.color.setHex(SHC[shi])}});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
 $('bHuman').onclick=e=>{humanOn=!humanOn;$('bHuman').classList.toggle('on',humanOn);hg.visible=humanOn&&!fp;
- if(humanOn){hg.position.set(HSPAWN[0],0,HSPAWN[1]);follow=true;FT=hg;rad=5;ph=1.0;toast('F sit/stand \u00b7 WASD move \u00b7 Shift run \u00b7 E pick up/drop \u00b7 V first-person \u00b7 C shirt \u00b7 drag = look')}
- else{humanController.dispose();humanController.state='idle';HU.stand?.();hg.position.y=-100;follow=false;FT=robot;fp=false;fpOn=false;carried=null}};
+ if(humanOn){hg.position.set(HSPAWN[0],0,HSPAWN[1]);FT=hg;views.select('follow');rad=5;ph=1.0;toast('F sit/stand \u00b7 WASD move \u00b7 Shift run \u00b7 E pick up/drop \u00b7 V first-person \u00b7 C shirt \u00b7 drag = look')}
+ else{humanController.dispose();humanController.state='idle';HU.stand?.();hg.position.y=-100;FT=robot;views.select('orbit');fp=false;fpOn=false;carried=null}};
 // soft contact shadows under every furniture group
 const blobTex=cx(128,128,(c,s)=>{const g=c.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,s,s)});
 MOV.slice().forEach(g=>{let dyn=false;g.traverse(o=>{if(o.userData&&o.userData.dyn&&!o.userData.pick)dyn=true});if(dyn||fixed.includes(g)&&g.children.length>40)return;const r=g.rotation.y;g.rotation.y=0;g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);g.rotation.y=r;g.updateMatrixWorld(true);
@@ -375,7 +383,7 @@ function manualStep(dt){if(!manualOn)return;const boost=(keys.ShiftLeft||keys.Sh
  PX.manual(dt,crowdBrake?0:vt,wt);vcur=PX.drive.v;wcur=PX.drive.w;}
 function resumePath(){let bi=0,bd=1e9;curve.getSpacedPoints(600).forEach((q,i)=>{const d=(q.x-robot.position.x)**2+(q.z-robot.position.z)**2;if(d<bd){bd=d;bi=i}});t=bi/600}
 $('bDrive').onclick=()=>{manualOn=!manualOn;$('bDrive').classList.toggle('on',manualOn);vcur=wcur=0;
- if(manualOn){if(!humanOn){follow=true;FT=robot;rad=6;ph=.9}toast('Arrow keys: \u2191 forward \u00b7 \u2193 reverse \u00b7 \u2190 \u2192 turn \u00b7 Shift boost \u00b7 press Drive again to resume the path')}else{resumePath();if(!humanOn)follow=false}};
+ if(manualOn){if(!humanOn){FT=robot;views.select('chase')}toast('Arrow keys: \u2191 forward \u00b7 \u2193 reverse \u00b7 \u2190 \u2192 turn \u00b7 Shift boost \u00b7 press Drive again to resume the path')}else{resumePath();if(!humanOn&&follow)views.select('orbit')}};
 
 // ===== language annotations: captions, Q&A, action labels and event comments (ground truth from the simulator) =====
 let anns=[],evts=[],lastImg='',fHitObj=null;
@@ -384,35 +392,30 @@ const ownerOf=o=>{while(o){if(o.userData&&o.userData.label)return o;o=o.parent}r
 const nameOf=o=>{const r=ownerOf(o);if(r)return r.userData.label;const p=o&&o.geometry&&o.geometry.parameters;return p&&p.height===2.5?'wall':'obstacle'};
 const rg=(row,n)=>row[HDR.indexOf(n)]===''?NaN:+row[HDR.indexOf(n)];
 const where=a=>Math.abs(a)<12?'directly ahead':Math.abs(a)<40?(a>0?'ahead to the left':'ahead to the right'):(a>0?'to the left':'to the right');
-function visible(){rcam.updateMatrixWorld(true);scene.updateMatrixWorld();const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(rcam.projectionMatrix,rcam.matrixWorldInverse)),cp=new THREE.Vector3().setFromMatrixPosition(rcam.matrixWorld),ry=robot.rotation.y,fx_=Math.cos(ry),fz_=-Math.sin(ry),out=[],labs=[];
- scene.traverse(o=>{if(o.userData&&o.userData.label&&o.visible&&o.parent)labs.push(o)});
- labs.forEach(o=>{const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3()),d=cp.distanceTo(c);if(d>7||!fr.containsPoint(c))return;
+function visible(){rcam.updateMatrixWorld(true);scene.updateMatrixWorld();const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(rcam.projectionMatrix,rcam.matrixWorldInverse)),cp=new THREE.Vector3().setFromMatrixPosition(rcam.matrixWorld),ry=robot.rotation.y,fx_=Math.cos(ry),fz_=-Math.sin(ry),out=[];
+ captionObjects(scene).forEach(({object:o,isPerson})=>{const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3()),d=cp.distanceTo(c);if(d>7||!fr.containsPoint(c))return;
   rc.set(cp,c.clone().sub(cp).normalize());rc.far=d+.2;const hh=rc.intersectObjects(obstacles,false)[0];if(hh&&hh.distance<d-.35){const r=ownerOf(hh.object);if(!(r&&(r===o||o.getObjectById(r.id))))return}
   const xs=[],ys=[];for(const X of[b.min.x,b.max.x])for(const Y of[b.min.y,b.max.y])for(const Z of[b.min.z,b.max.z]){const v=new THREE.Vector3(X,Y,Z).project(rcam);xs.push((v.x+1)/2);ys.push((1-v.y)/2)}
   const cl=v=>+Math.max(0,Math.min(1,v)).toFixed(3),dx=c.x-robot.position.x,dz=c.z-robot.position.z,ang=Math.atan2(dx*fz_-dz*fx_,dx*fx_+dz*fz_)*180/Math.PI;
-  out.push({label:o.userData.label,dist_m:+d.toFixed(2),angle_deg:+ang.toFixed(1),where:where(ang),bbox_norm:[cl(Math.min(...xs)),cl(Math.min(...ys)),cl(Math.max(...xs)),cl(Math.max(...ys))]})});
+  out.push({label:o.userData.label,is_person:isPerson,dist_m:+d.toFixed(2),angle_deg:+ang.toFixed(1),where:where(ang),bbox_norm:[cl(Math.min(...xs)),cl(Math.min(...ys)),cl(Math.max(...xs)),cl(Math.max(...ys))]})});
  return out.sort((a,b)=>a.dist_m-b.dist_m)}
-function stateText(row,blk){const m=row[5],v=rg(row,'v_mps'),w=rg(row,'omega_dps');
- if(m==='OBSTACLE_STOP')return'stopped because '+(blk||'an obstacle')+' is blocking its way';
- if(m==='TURNING')return'turning '+(w>0?'left':'right')+' while following its path';
- if(m==='MANUAL')return Math.abs(v)<.03?'stationary under manual control':'being driven manually by the operator at '+v.toFixed(2)+' m/s';
- if(m==='CRUISING')return'driving forward at '+v.toFixed(2)+' m/s along its patrol path';return'stationary'}
 function annotate(row,nm){LAB.prepareCamera(CAP.w,CAP.h);if(annSet.has(nm))return;annSet.add(nm);
+ const blk=fHitObj?nameOf(fHitObj):null;
+ const action={linear_mps:rg(row,'v_mps'),angular_dps:rg(row,'omega_dps'),text:recordedAction(row[5],rg(row,'v_mps'),rg(row,'omega_dps'),blk)};
  const validity=Object.fromEntries(['front','left','right','back'].map(n=>[n,row[HDR.indexOf('tof_'+n+'_status')]]));
  // V15.10.22: 'out_of_range' means nothing within the 2 m ToF range, a valid reading; only a dropout or unavailable sensor gives the short caption
- if(Object.values(validity).some(v=>v!=='ok'&&v!=='out_of_range')){const obs=visible();anns.push({visual_objects:VIS.states(),id:nm.split('/').pop(),image:nm,run_id:row[HDR.indexOf('run_id')],frame_id:row[HDR.indexOf('frame_id')],sim_time_s:+row[1],environment:ENVNAME,zone:zoneAt(+row[6],-row[7]),pose:{x_m:+row[6],y_m:+row[7],yaw_deg:+row[8]},visible_objects:obs,sensor_status:validity,caption:'Simulator camera in '+zoneAt(+row[6],-row[7])+'. Projected visible labels: '+(obs.map(o=>o.label).join(', ')||'none detected by the visibility heuristic')+'. Some ToF readings are unavailable or out of range; no range-based safety answer is generated.',conversations:[],action:null});return;}
- const x=rg(row,'x_m'),z=-rg(row,'y_m'),zn=zoneAt(x,z),obs=visible(),blk=fHitObj?nameOf(fHitObj):null,cm=v=>(v*100).toFixed(0),
+ if(Object.values(validity).some(v=>v!=='ok'&&v!=='out_of_range')){const obs=visible();anns.push({visual_objects:VIS.states(),id:nm.split('/').pop(),image:nm,run_id:row[HDR.indexOf('run_id')],frame_id:row[HDR.indexOf('frame_id')],sim_time_s:+row[1],environment:ENVNAME,zone:zoneAt(+row[6],-row[7]),pose:{x_m:+row[6],y_m:+row[7],yaw_deg:+row[8]},visible_objects:obs,sensor_status:validity,caption:'Simulator camera in '+zoneAt(+row[6],-row[7])+'. The robot is '+action.text+'. Projected visible labels: '+(obs.map(o=>o.label).join(', ')||'none detected by the visibility heuristic')+'. Some ToF readings are unavailable or out of range; no range-based safety answer is generated.',conversations:[],action});return;}
+ const x=rg(row,'x_m'),z=-rg(row,'y_m'),zn=zoneAt(x,z),obs=visible(),cm=v=>(v*100).toFixed(0),
  tv=k=>validity[k]==='out_of_range'?2:rg(row,'tof_'+k+'_m'),tf={front:tv('front'),left:tv('left'),right:tv('right'),back:tv('back')},near=Object.entries(tf).sort((a,b)=>a[1]-b[1])[0],
  seen=obs.length?'sees '+obs.slice(0,5).map(o=>o.label+' '+o.where+' ('+o.dist_m.toFixed(1)+' m)').join(', '):'sees only an empty stretch of floor and wall',
- cap='In the '+zn+', the robot camera '+seen+'. The robot is '+stateText(row,blk)+'. '+(near[1]<1.999?'The closest obstacle is '+cm(near[1])+' cm to the '+near[0]+'.':'Nothing is within 2 m of the ToF sensors.'),
- ppl=obs.filter(o=>/person|cook|cashier|diner|server/.test(o.label)).length,f=tf.front,
+ cap='In the '+zn+', the robot camera '+seen+'. The robot is '+action.text+'. '+(near[1]<1.999?'The closest obstacle is '+cm(near[1])+' cm to the '+near[0]+'.':'Nothing is within 2 m of the ToF sensors.'),
+ ppl=obs.filter(o=>o.is_person).length,f=tf.front,
  safe=f>=.7?'Yes. The front ToF shows the way is clear for at least '+Math.min(2,f).toFixed(1)+' m.':f>.3?'Use caution. Something is '+cm(f)+' cm ahead, so the robot should slow down.':'No. An obstacle is only '+cm(f)+' cm ahead, so the robot should stop.',
- act=f<=.3?'stop and wait until the path is clear':tf.left>tf.right+.5&&f<1?'steer left where there is more space':tf.right>tf.left+.5&&f<1?'steer right where there is more space':'keep driving forward along its path',
  conv=[['<image>\nDescribe what the robot camera sees and what the robot is doing.',cap],['What is directly ahead of the robot?',f>=1.999?'Nothing within 2 m. The path ahead is open.':(blk||'An obstacle')+' is about '+cm(f)+' cm ahead.'],['Is it safe to keep moving forward?',safe],
-  ['Where is the robot?','In the '+zn+', at x = '+x.toFixed(1)+' m, y = '+(-z).toFixed(1)+' m.'],['How many people can you see?',ppl?ppl+(ppl>1?' people are':' person is')+' visible.':'No people are visible.'],['What should the robot do next?','It should '+act+'.']];
+  ['Where is the robot?','In the '+zn+', at x = '+x.toFixed(1)+' m, y = '+(-z).toFixed(1)+' m.'],['How many people can you see?',ppl?ppl+(ppl>1?' people are':' person is')+' visible.':'No people are visible.'],['What is the robot doing?','It is '+action.text+'.']];
  anns.push({visual_objects:VIS.states(),id:nm.replace(/.*\//,'').replace(/\.\w+$/,''),image:nm,run_id:row[HDR.indexOf('run_id')],frame_id:row[HDR.indexOf('frame_id')],sim_time_s:+row[1],sensor_status:validity,operator:OP,environment:ENVNAME,zone:zn,pose:{x_m:x,y_m:-z,yaw_deg:rg(row,'yaw_deg')},
   state:{mode:row[5],v_mps:rg(row,'v_mps'),omega_dps:rg(row,'omega_dps'),pwm_left:rg(row,'pwm_left'),pwm_right:rg(row,'pwm_right'),battery_pct:rg(row,'batt_pct')},tof_m:tf,lighting:LT.info(),instruction:NR.last(),task:TK.info(),visible_objects:obs,
-  action:{linear_mps:rg(row,'v_mps'),angular_dps:rg(row,'omega_dps'),text:act},caption:cap,conversations:conv.flatMap(([q,a])=>[{from:'human',value:q},{from:'gpt',value:a}])})}
+  action,caption:cap,conversations:conv.flatMap(([q,a])=>[{from:'human',value:q},{from:'gpt',value:a}])})}
 const EV={prev:null,zone:'',door:false,lap:0,bat50:false,bat20:false,warn:{},pers:-9};
 // each event gets a camera frame taken at that moment (events in the same frame share it)
 let pendNm=null;const annSet=new Set();

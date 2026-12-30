@@ -1,3 +1,4 @@
+import {checkRoomViews} from './room-views.mjs';
 import {checkCanteen} from './canteen.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -98,6 +99,7 @@ try {
     assert.ok(metrics.resource_bytes < 12000000);
     assert.equal(await page.locator('#envSel').inputValue(), room);
     await page.waitForFunction(() => document.getElementById('sPos').textContent.includes(','));
+    await checkRoomViews(page,room);
     const start = await page.locator('#sPos').textContent();
     const driveStarted=performance.now();
     if (mobile) {
@@ -144,6 +146,11 @@ try {
       const jsonLines=async name=>(await zip.file(name).async('string')).trim().split(/\r?\n/).map(line=>JSON.parse(line));
       const captions=await jsonLines('annotations.jsonl');
       assert.ok(captions.length && captions.every(c=>c.environment===(room==='track'?'obstacle track':room)));
+      const stationary=captions.find(c=>Math.abs(c.action?.linear_mps)<.03 && Math.abs(c.action?.angular_dps)<3);
+      assert.ok(stationary,'Expected a stationary camera observation after releasing the drive control');
+      assert.equal(stationary.action.text,'standing still');
+      assert.ok((await zip.file('captions.csv').async('string')).includes('"standing still"'));
+      console.log(room,'sample caption:',stationary.caption);
       const events=await jsonLines('events.jsonl');
       assert.ok(events.some(e=>e.type==='start'));
       if(room==='canteen'){
