@@ -107,6 +107,10 @@
   #story > .story-intro {
     background: var(--paper);
   }
+  /* The footer paints its own ground, so it never depends on a section that is not laid out yet. */
+  body > footer {
+    background: var(--paper);
+  }
   #story .field-group h3 {
     background: #102537;
   }
