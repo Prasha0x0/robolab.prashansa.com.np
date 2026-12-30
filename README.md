@@ -37,7 +37,9 @@ npm run smoke
 
 The smoke test uses Chromium’s software WebGL renderer and checks keyboard and touch driving plus a ten-second export in each room. Software rendering starts with low graphics and smaller JPEG camera frames. Open **Panels** for the studio and live preview. The capture settings let you choose a different resolution, format and interval.
 
-The [release measurements](docs/measurements.md) cover the original r74 build and this release. The [architecture](docs/architecture.md) follows a command through the drive model, sensors and recording. The simulator uses three.js r128 and Rapier. Distances, noise and motor currents are simulated. The recording does not establish agreement with hardware. The CAD inspector identifies the six unavailable source meshes for the driven rover.
+To compare room speeds, serve the production build with `npm run preview -- --port 4173`. In another terminal in `sim/`, run `node checks/room-speed.mjs`. It opens each room three times at noon in a fresh browser context. It reports the median time until driving is ready and counts scene draws over eight seconds. The low software preset caps scene draws at 15 per second.
+
+The [release measurements](docs/measurements.md) cover the original r74 build and the first public release. The [architecture](docs/architecture.md) follows a command through the drive model, sensors and recording. The simulator uses three.js r128 and Rapier. Distances, noise and motor currents are simulated. The recording does not establish agreement with hardware. The CAD inspector identifies the six unavailable source meshes for the driven rover.
 
 ## Credits and citation
 

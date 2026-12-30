@@ -82,7 +82,7 @@ function curt(g,s,col){const W=.55,H=1.95,N=44;
 // windows with curtains (glow = daylight)
 function zWin(x,z,s){const g=dg(x,z);part(g,.08,.08,1.3,0,2.12,0,0xf2f2f2);part(g,.18,.06,1.4,s*.04,.9,0,0xf2f2f2);[-.62,.62].forEach(q=>part(g,.08,1.2,.08,0,1.5,q,0xf2f2f2));part(g,.05,1.2,.04,0,1.5,0,0xf2f2f2);part(g,.05,.04,1.2,0,1.5,0,0xf2f2f2);
  const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2),new THREE.MeshBasicMaterial({color:0x7e9fbd,transparent:true,opacity:.55,side:THREE.DoubleSide}));gl.rotation.y=Math.PI/2;gl.position.set(0,1.5,0);gl.userData.glass=true;g.add(gl);
- 
+
  curt(g,s,0x5b7c8d)}
 zWin(4.97,.6,-1);zWin(4.97,3.1,-1);zWin(-4.97,-2.4,1);zWin(-4.97,2.6,1);
 // wall art
