@@ -1,5 +1,7 @@
 # Release measurements
 
+These figures are from the first public release. Later commits made the start of the simulator lighter. The table was not measured again. The CI smoke run of commit `983ac95` reported 6,228,969 resource bytes at the obstacle track start.
+
 The source baseline used a clean install of r74, its supplied asset restoration step, the unmodified Node suite and the Vite production build. Node 24.24.0 reported 608 tests, 607 passing. The only failure was the office chair caster floor-contact and leg-continuity check. The baseline build succeeded.
 
 The release widens the two chair treads and adds the central yoke between axle and swivel. The original continuity test passes. The updated chair is also present in the downloadable model. All 609 Node tests, eight Python geometry and asset tests, and three Python controller tests passed locally.

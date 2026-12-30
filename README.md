@@ -2,6 +2,8 @@
 
 # RoboLab
 
+[Live site](https://robolab.prashansa.com.np) · [Simulator](https://robolab.prashansa.com.np/sim/) · [All projects](https://wia.prashansa.com.np) · [Portfolio](https://prashansa.com.np)
+
 Drive a four-wheel rover through a painted obstacle track or a furnished apartment. Record a camera frame and its sensor readings together, then inspect the ZIP on your own computer. The [sample recording](data/sample/) pairs 29 camera frames with their 119-column rows and measured depth regions. The rover moved 1.510 m on the track and 1.268 m in the apartment between the first and last saved views. In the first apartment frame, 167 rays hit the selected crate at a median range of 1.346 m.
 
 The film uses [three consecutive observations](data/film/) from a separate moving track drive. Across samples 10–12, the front range decreased from 1.033 m to 0.826 m. All four sensors returned a distance in each row.
