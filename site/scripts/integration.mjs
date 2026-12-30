@@ -6,7 +6,7 @@ import {PDFDocument} from 'pdf-lib';
 import {withPreview,withBrowser} from './preview.mjs';
 import {simulatorPolicy} from '../../sim/headers.mjs';
 await withPreview(async origin=>{
-  for(const route of ['/','/lab/','/paper/','/about/','/missing-test-page','/sim/','/sim/motion.html']){
+  for(const route of ['/','/lab/','/paper/','/about/','/missing-test-page','/sim/','/sim/?environment=canteen','/sim/motion.html']){
     const res=await fetch(origin+route),csp=res.headers.get('content-security-policy');
     assert.equal(res.status,route==='/missing-test-page'?404:200,route);
     assert.ok(csp,route);

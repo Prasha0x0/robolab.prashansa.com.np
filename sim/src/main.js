@@ -141,7 +141,7 @@ function telem(s,dt,nm){const x=robot.position.x,y=-robot.position.z,yaw=robot.r
  TM.E+=(il+ir)*12*dt/3600;const pct=Math.max(0,100-TM.E/44*100),bv=9.6+3*pct/100-.15*(il+ir);
  if(t<TM.pt-.5)TM.lap++;TM.pt=t;
  const person=walkers.reduce((near,w)=>w.g.position.distanceToSquared(robot.position)<near.position.distanceToSquared(robot.position)?w.g:near,P);
- const px=person.position.x,py=-person.position.z,mode=manualOn?'MANUAL':paused?'PAUSED':fDyn?'OBSTACLE_STOP':Math.abs(w)>.3?'TURNING':spd<.05?'IDLE':'CRUISING';
+ const px=person.position.x,py=-person.position.z,mode=manualOn?(crowdBrake?'OBSTACLE_STOP':'MANUAL'):paused?'PAUSED':fDyn?'OBSTACLE_STOP':Math.abs(w)>.3?'TURNING':spd<.05?'IDLE':'CRUISING';
  const r=(q,d=3)=>(+q).toFixed(d),ok=q=>q<1.999?1:0;
  return LAB.enrich(PX.enrich([new Date().toISOString(),r(s,2),TM.n++,OP,TM.lap,mode,r(x),r(y),r(yaw*180/Math.PI,2),r(v),r(w*180/Math.PI,2),r(a),r(vl),r(vr),r(rpm(vl),1),r(rpm(vr),1),pl,pr,r(Math.abs(pl)/2.55,1),r(Math.abs(pr)/2.55,1),dir(vl),dir(vr),TM.eL,TM.eR,r(TM.ox),r(TM.oy),r(TM.oyaw*180/Math.PI,2),r(TM.dist),r(a+.05*gs()),r(v*w+.05*gs()),r(gz,2),r(TM.iy*180/Math.PI,2),r(il),r(ir),r(bv,2),r(pct,1),nz(tof[0]),nz(tof[1]),nz(tof[2]),nz(tof[3]),ok(tof[0]),ok(tof[1]),ok(tof[2]),ok(tof[3]),r(Math.min(...tof)),fDyn?1:0,r(px),r(py),r(Math.hypot(px-x,py-y)),r(cart.position.x),r(-cart.position.z),r(door.userData.o*100,0),nm,CAP.w,CAP.h,...LT.row()],HDR),HDR,dt)}
 function META(){const vf=70*Math.PI/180,fy=CAP.h/2/Math.tan(vf/2);return{...PX.metadata(),...LAB.metadata(),visuals:VIS.metadata(),speed_control:SPEED.metadata(),rover_tools:TOOLS.metadata(),operator:OP,created:new Date().toISOString(),sample_rate_hz:+(1/rowInterval()).toFixed(2),image_interval_s:CAP.img,language:{recorded:true,files:['annotations.jsonl','captions.csv','events.jsonl','events.csv'],note:'One caption with visible objects and Q&A per saved image; events with time, zone and the image of that moment'},units:'SI (m, s, deg, A, V); tof in metres, pwm 8-bit signed',columns:HDR,lighting:LT.meta(),people:PP.info(),curtains:CU.info(),
@@ -365,11 +365,12 @@ MOV.slice().forEach(g=>{let dyn=false;g.traverse(o=>{if(o.userData&&o.userData.d
  const m=new THREE.Mesh(new THREE.PlaneGeometry(s.x*1.35+.15,s.z*1.35+.15),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:.75}));m.rotation.x=-Math.PI/2;m.position.set(c.x-g.position.x,.007,c.z-g.position.z);m.renderOrder=1;m.rotation.z=-r;m.userData={contactShadow:true,noContact:true,noDepth:true,editorAuxiliary:true};g.add(m)});
 
 // ===== manual robot driving (arrow keys) =====
-let manualOn=false,vcur=0,wcur=0;
+let manualOn=false,crowdBrake=false,vcur=0,wcur=0;
 function robBlocked(dx,dz){const l=Math.hypot(dx,dz);if(!l)return false;scene.updateMatrixWorld();const d=new THREE.Vector3(dx/l,0,dz/l),lat=new THREE.Vector3(-d.z,0,d.x);
  for(const off of[0,-TW/2,TW/2])for(const y of[WR,WR+.06]){rc3.set(new THREE.Vector3(robot.position.x,robot.position.y+y,robot.position.z).addScaledVector(lat,off),d);rc3.far=rover.radius()+l;if(rc3.intersectObjects(obstacles,false).some(i=>!(carried&&i.object.parent===carried)&&!i.object.userData.pick))return true}return false}
 function manualStep(dt){if(!manualOn)return;const boost=(keys.ShiftLeft||keys.ShiftRight)?1.6:1,vt=(keys.ArrowUp?1:0)*VMAX*boost-(keys.ArrowDown?1:0)*VMAX*.7,wt=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*1.8;
- PX.manual(dt,vt,wt);vcur=PX.drive.v;wcur=PX.drive.w;}
+ crowdBrake=layout.manualAvoidance && fDyn && vt>0;
+ PX.manual(dt,crowdBrake?0:vt,wt);vcur=PX.drive.v;wcur=PX.drive.w;}
 function resumePath(){let bi=0,bd=1e9;curve.getSpacedPoints(600).forEach((q,i)=>{const d=(q.x-robot.position.x)**2+(q.z-robot.position.z)**2;if(d<bd){bd=d;bi=i}});t=bi/600}
 $('bDrive').onclick=()=>{manualOn=!manualOn;$('bDrive').classList.toggle('on',manualOn);vcur=wcur=0;
  if(manualOn){if(!humanOn){follow=true;FT=robot;rad=6;ph=.9}toast('Arrow keys: \u2191 forward \u00b7 \u2193 reverse \u00b7 \u2190 \u2192 turn \u00b7 Shift boost \u00b7 press Drive again to resume the path')}else{resumePath();if(!humanOn)follow=false}};
@@ -420,7 +421,7 @@ function ev(type,text,row){const r=row||LIVE;
  if(recOn&&r){const x=+r[6],y=+r[7];evts.push({sim_time_s:+(+r[1]).toFixed(3),type,environment:ENVNAME,zone:zoneAt(x,-y),x_m:+x.toFixed(3),y_m:+y.toFixed(3),text,image:evImg(r)||''});stat()}
  const el=$('evlog');if(el){el.insertAdjacentHTML('afterbegin','<div>['+(r?(+r[1]).toFixed(1):'0')+' s] '+text+'</div>');while(el.children&&el.children.length>14)el.removeChild(el.lastElementChild)}}
 function detect(row){const g=n=>rg(row,n),t=+row[1],zn=zoneAt(g('x_m'),-g('y_m')),md=row[5],cm=v=>(v*100).toFixed(0);
- if(!EV.prev){EV.prev=md;EV.zone=zn;EV.lap=g('lap');EV.door=g('door_open_pct')>50;ev('start','Recording started. The robot is in the '+zn+' in '+md.toLowerCase().replace('_',' ')+' mode.',row);return}
+ if(!EV.prev){EV.prev=md;EV.zone=zn;EV.lap=g('lap');EV.door=g('door_open_pct')>50;ev('start','Recording started in the '+ENVNAME+'. The robot is in the '+zn+' in '+md.toLowerCase().replace('_',' ')+' mode.',row);return}
  if(md!==EV.prev){const blk=fHitObj?nameOf(fHitObj):'an obstacle',w=g('omega_dps');
   if(md==='OBSTACLE_STOP')ev('obstacle_stop','Route avoidance (no contact required): the robot stopped because '+blk+' is only '+cm(g('tof_front_m'))+' cm ahead (front ToF), which would risk a collision.',row);
   else if(EV.prev==='OBSTACLE_STOP')ev('resume','The way ahead is clear again, so the robot resumed driving.',row);
@@ -434,7 +435,7 @@ function detect(row){const g=n=>rg(row,n),t=+row[1],zn=zoneAt(g('x_m'),-g('y_m')
  const bp=g('batt_pct');if(bp<50&&!EV.bat50){EV.bat50=true;ev('battery','Battery dropped below 50% ('+bp.toFixed(0)+'%).',row)}if(bp<20&&!EV.bat20){EV.bat20=true;ev('battery','Battery is low ('+bp.toFixed(0)+'%); the robot should return to the charging dock.',row)}
  ['front','left','right','back'].forEach(k=>{const v=g('tof_'+k+'_m');if(v<.3&&t-(EV.warn[k]===undefined?-9:EV.warn[k])>4){EV.warn[k]=t;ev('proximity','Close obstacle: the '+k+' ToF sensor reads only '+cm(v)+' cm.',row)}});
  const pd=g('person_dist_m');if(pd<1.5&&t-EV.pers>5){EV.pers=t;ev('person_near','A person is '+pd.toFixed(1)+' m from the robot, so it should slow down and watch for movement.',row)}}
-const evCsv=E=>'\ufeffsim_time_s,type,zone,x_m,y_m,text,image\n'+E.map(e=>[e.sim_time_s,e.type,e.zone,e.x_m,e.y_m,'"'+e.text.replace(/"/g,'""')+'"',e.image].join(',')).join('\n');
+const evCsv=E=>'\ufeffsim_time_s,type,environment,zone,x_m,y_m,text,image\n'+E.map(e=>[e.sim_time_s,e.type,e.environment,e.zone,e.x_m,e.y_m,'"'+e.text.replace(/"/g,'""')+'"',e.image].join(',')).join('\n');
 {const hb=$('bHuman').onclick;$('bHuman').onclick=e=>{hb(e);if(recOn)ev('human',humanOn?'A human operator entered the scene and can walk around the robot.':'The human operator left the scene.')};
  const ap=$('bFinish').onclick;$('bFinish').onclick=()=>{ap();if(recOn)ev('path','A custom path with '+wps.length+' waypoints was applied; the robot now follows the operator-drawn route.')}}
 hg.userData.label='person (human player)';

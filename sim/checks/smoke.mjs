@@ -72,15 +72,16 @@ try {
     await delay(100);
   }
   browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
-  for (const mobile of [false, true]) {
-    const page = await browser.newPage({viewport: mobile ? {width:375,height:667} : {width:1000,height:660}, hasTouch: mobile});
+  for (const room of ['track','apartment','canteen']) {
+    const mobile = room !== 'track';
+    const page = await browser.newPage({viewport: mobile ? {width:room==='canteen'?390:375,height:room==='canteen'?844:667} : {width:1000,height:660}, hasTouch: mobile});
     page.setDefaultTimeout(120000);
     const errors = [];
     const cdp = mobile ? await page.context().newCDPSession(page) : null;
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {if (message.type() === 'error') errors.push(message.text());});
     page.on('response', response => {if (response.status() >= 400) errors.push(response.status()+' '+new URL(response.url()).pathname);});
-    await page.goto(root + (mobile ? '?environment=apartment' : ''));
+    await page.goto(root + (room === 'track' ? '' : '?environment='+room));
     await page.waitForFunction(() => !document.getElementById('startup') && document.getElementById('bDrive').classList.contains('on'));
     assert.equal(await page.locator('body').getAttribute('data-graphics'), 'software');
     const metrics = await page.evaluate(() => ({
@@ -88,11 +89,11 @@ try {
       resource_bytes: performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).reduce((sum,r)=>sum+r.decodedBodySize,0),
       human_downloads: performance.getEntriesByType('resource').filter(r=>r.name.includes('/humans/')&&r.name.endsWith('.glb')).length,
     }));
-    console.log(mobile ? 'Apartment' : 'Track', metrics);
+    console.log(room, metrics);
     assert.equal(await page.locator('input[type=password]').count(),0);
     assert.equal(metrics.human_downloads,0);
     assert.ok(metrics.resource_bytes < 12000000);
-    assert.equal(await page.locator('#envSel').inputValue(), mobile ? 'apartment' : 'track');
+    assert.equal(await page.locator('#envSel').inputValue(), room);
     await page.waitForFunction(() => document.getElementById('sPos').textContent.includes(','));
     const start = await page.locator('#sPos').textContent();
     const driveStarted=performance.now();
@@ -134,7 +135,15 @@ try {
       await page.locator('#bExp').click();
       const zip = await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});
       for (const path of ['data.csv','metadata.json','quality.json','manifest.json']) assert.ok(zip.file(path),path);
-      assert.equal(JSON.parse(await zip.file('metadata.json').async('string')).operator,'field-study');
+      const metadata=JSON.parse(await zip.file('metadata.json').async('string'));
+      assert.equal(metadata.operator,'field-study');
+      assert.match(metadata.environment.name,new RegExp(room,'i'));
+      const jsonLines=async name=>(await zip.file(name).async('string')).trim().split(/\r?\n/).map(line=>JSON.parse(line));
+      const captions=await jsonLines('annotations.jsonl');
+      assert.ok(captions.length && captions.every(c=>c.environment===(room==='track'?'obstacle track':room)));
+      const events=await jsonLines('events.jsonl');
+      assert.ok(events.some(e=>e.type==='start'));
+      if(room==='canteen')assert.ok(events.every(e=>e.environment===room && e.zone));
       const [header,...samples]=(await zip.file('data.csv').async('string')).trim().split(/\r?\n/);
       const timeIndex=header.split(',').indexOf('sim_time_s');
       const time=row=>Number(row.split(',')[timeIndex]);
@@ -143,7 +152,7 @@ try {
       console.log('Exported',samples.length,'rows spanning',span.toFixed(3),'simulation seconds');
       assert.ok(zip.file(/^images\/.+\.(png|jpg)$/i).length);
     }
-    await checkDepthToolbar(page, mobile ? 'Apartment' : 'Track');
+    await checkDepthToolbar(page, room);
     assert.deepEqual(errors,[]);
     await page.close();
   }

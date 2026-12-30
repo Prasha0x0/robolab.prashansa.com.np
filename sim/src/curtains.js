@@ -9,14 +9,14 @@ const ease=k=>k*k*(3-2*k);
 // panels: [[mesh, tieBack], ...] in pairs (left, right) per window; setShade(0..1) dims the daylight
 export function initCurtains({panels,cam,renderer,envKey,setShade,say,log}){
  const P=panels.map(([m,tie])=>{m.userData.noBatch=true;m.userData.depthDeforming=true;tie.userData.noBatch=true;const a=m.geometry.attributes.position,open=a.array.slice(),closed=a.array.slice();
-  for(let i=0;i<a.count;i++)closed[i*3+2]=open[i*3+2]/gather(open[i*3+1])*WIDE;   // closed: the gathered width spread out flat
+  for(let i=0;i<a.count;i++)closed[i*3+2]=m.userData.curtainSpan?open[i*3+2]*m.userData.curtainSpan/(m.geometry.parameters.width*.32):open[i*3+2]/gather(open[i*3+1])*WIDE;   // closed: the gathered width spread out flat
   return{m,tie,open,closed,z0:m.position.z,k:0}});
  const N=P.length/2,goal=new Array(N).fill(0),KEY='rsw_curt_'+envKey;
  try{const s=JSON.parse(localStorage.getItem(KEY)||'[]');s.forEach((v,i)=>{if(i<N)goal[i]=v?1:0})}catch(e){}
  P.forEach((p,i)=>{p.k=goal[i>>1];apply(p)});
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(goal))}catch(e){}};
  function apply(p){const e=ease(p.k),a=p.m.geometry.attributes.position;for(let j=0;j<a.array.length;j++)a.array[j]=p.open[j]+(p.closed[j]-p.open[j])*e;
-  a.needsUpdate=true;p.m.geometry.computeVertexNormals();p.m.position.z=p.z0+(Math.sign(p.z0)*CLOSED_Z-p.z0)*e;p.tie.visible=e<.5}
+  a.needsUpdate=true;p.m.geometry.computeVertexNormals();p.m.position.z=p.z0+(Math.sign(p.z0)*(p.m.userData.curtainCenter??CLOSED_Z)-p.z0)*e;p.tie.visible=e<.5}
  const closedN=()=>goal.filter(Boolean).length;
  function set(w,v,quiet){if(goal[w]===v)return;goal[w]=v;save();show();if(!quiet){const t='Curtains '+(v?'closed':'opened')+' at window '+(w+1)+'.';say&&say(t,'info');log&&log('curtains',t)}}
  function all(v){for(let w=0;w<N;w++)set(w,v,true);const t='All curtains '+(v?'closed':'opened')+'.';say&&say(t,'info');log&&log('curtains',t)}

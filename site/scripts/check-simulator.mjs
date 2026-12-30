@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {withBrowser} from './preview.mjs';
 
 await withBrowser(async (origin, browser) => {
-  for (const route of ['/sim/', '/sim/?environment=apartment', ...['motion','research','showroom','test-lab','verification'].map(name => '/sim/'+name+'.html')]) {
+  for (const route of ['/sim/', '/sim/?environment=apartment', '/sim/?environment=canteen', ...['motion','research','showroom','test-lab','verification'].map(name => '/sim/'+name+'.html')]) {
     for (const width of [1440,375]) {
       const ctx = await browser.newContext({viewport:{width,height:width===375?667:810}});
       try {
@@ -19,14 +19,14 @@ await withBrowser(async (origin, browser) => {
           assert.deepEqual(failures,[]);
         }
         await scan('initial');
-        if (route === '/sim/' && width === 1440) {
+        if ((route === '/sim/' || route.includes('canteen')) && width === 1440) {
           await page.locator('#panels').click();
           for (const tab of await page.locator('.tabs button:visible').all()) {
             await tab.click();
             await scan(await tab.textContent());
           }
         }
-        if (route === '/sim/') {
+        if (route === '/sim/' || route.includes('canteen')) {
           await page.locator('#bDepth').evaluate(button => button.click());
           const fit = await page.locator('#depthDotDepths').evaluate(checkbox => {
             const panel = checkbox.closest('.depth-panel');
@@ -47,7 +47,7 @@ await withBrowser(async (origin, browser) => {
 await withBrowser(async (origin, browser) => {
   const context = await browser.newContext({viewport:{width:390,height:844}});
   const page = await context.newPage();
-  for (const route of ['/sim/', '/sim/?environment=apartment']) {
+  for (const route of ['/sim/', '/sim/?environment=apartment', '/sim/?environment=canteen']) {
     const response = await page.goto(origin+route);
     assert.equal(response.status(),200);
     await page.getByRole('heading',{name:'This browser can’t open the 3D room'}).waitFor();

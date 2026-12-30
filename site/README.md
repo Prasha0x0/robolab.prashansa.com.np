@@ -29,6 +29,6 @@ The asset configuration is `site/wrangler.toml`. It names Worker `robolab` and t
 
 ## Local review
 
-Run `node scripts/integration.mjs` after building to check the combined server, simulator drive and export, phone controls, range lab and staged film transitions. Run `node scripts/check-simulator.mjs` for the full axe ruleset on both rooms, the tool panels and the auxiliary simulator pages. The site workflow runs the route audits on desktop and mobile. To generate the desktop and phone film sheets and the page sheet, run `npm run sheet -- --out <directory>`. Add `--family` to capture the two public reference homepages alongside RoboLab.
+Run `node scripts/integration.mjs` after building to check the combined server, simulator drive and export, phone controls, range lab and staged film transitions. Run `node scripts/check-simulator.mjs` for the full axe ruleset in all three rooms, the tool panels and the auxiliary simulator pages. The site workflow runs the route audits on desktop and mobile. To generate the desktop and phone film sheets and the page sheet, run `npm run sheet -- --out <directory>`. Add `--family` to capture the two public reference homepages alongside RoboLab.
 
 Run `node scripts/check-story.mjs` to verify the replay, gallery and compact navigation. Run `node scripts/story-sheet.mjs` to capture twelve full-width views of the story at each screen size.

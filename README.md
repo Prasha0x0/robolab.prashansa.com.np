@@ -4,7 +4,7 @@
 
 [Live site](https://robolab.prashansa.com.np) · [Simulator](https://robolab.prashansa.com.np/sim/) · [All projects](https://wia.prashansa.com.np) · [Portfolio](https://prashansa.com.np)
 
-Drive a four-wheel rover through a painted obstacle track or a furnished apartment. Record a camera frame and its sensor readings together, then inspect the ZIP on your own computer. The [sample recording](data/sample/) pairs 29 camera frames with their 119-column rows and measured depth regions. The rover moved 1.510 m on the track and 1.268 m in the apartment between the first and last saved views. In the first apartment frame, 167 rays hit the selected crate at a median range of 1.346 m.
+Drive a four-wheel rover around the painted obstacle track, through the apartment or past the lunch queue in the school canteen. Record a camera frame and its sensor readings together, then inspect the ZIP on your own computer. The [sample recording](data/sample/) pairs 29 camera frames with their 119-column rows and measured depth regions. The rover moved 1.510 m on the track and 1.268 m in the apartment between the first and last saved views. In the first apartment frame, 167 rays hit the selected crate at a median range of 1.346 m.
 
 The film uses [three consecutive observations](data/film/) from a separate moving track drive. Across samples 10–12, the front range decreased from 1.033 m to 0.826 m. All four sensors returned a distance in each row.
 
@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite at **/sim/**. The arrow keys drive and turn. Use **Drive** to switch back to path following, or pick the apartment in the room menu. On small screens use the arrow pad and open **Panels** for settings. Desktop works best for editing the scene and inspecting depth.
+Open the local address printed by Vite at **/sim/**. The arrow keys drive and turn. Use **Drive** to switch back to path following, or choose another room from the menu. In the [school canteen](https://robolab.prashansa.com.np/sim/?environment=canteen), watch the front range as people cross the aisle. On small screens use the arrow pad and open **Panels** for settings. Desktop works best for editing the scene and inspecting depth.
 
 In **Settings**, choose the camera resolution, capture interval and recording label. The operator starts as `visitor`. Press **Record**, drive, then press **Export**. The ZIP includes telemetry, camera images, metadata and integrity checks. A download link stays available after packaging.
 

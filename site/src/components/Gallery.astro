@@ -5,6 +5,7 @@ interface Loop extends Still {poster:string}
 interface Catalogue {stills:Still[];loops:Loop[]}
 const [catalogue]=Object.values(import.meta.glob<Catalogue>('../../../data/captures.json',{eager:true,import:'default'}));
 const names: Record<string,[string,string]>={
+  'canteen':['The lunch queue','A walker crosses the aisle between the serving counter and the tables.'],
   'apartment-walk':['Across the apartment','Follow a pedestrian from the dining table toward the sofa.'],
   'day-night':['Afternoon to night','The furniture stays in place while the apartment clock moves from two in the afternoon to ten at night.'],
   'track-bumps':['Over the bumps','Watch the chassis tip twice on each ridge, first at the front wheels and then at the back.'],

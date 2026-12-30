@@ -19,9 +19,10 @@ export function initRotate({scene,cam,target}){
  $('r90').onclick=()=>{const o=g();o&&turn(o,o.rotation.y-Math.PI/2)};
  $('r0').onclick=()=>{const o=g();if(o&&o.userData.rot0!==undefined)o.rotation.y=o.userData.rot0};
  $('rAng').oninput=e=>{const o=g();o&&turn(o,+e.target.value*Math.PI/180)};
- let was=null;
+ const controls=[...ui.querySelectorAll('button,input')];
+ let was;
  function update(){if(document.body.classList.contains('scene-editing')){box.visible=false;return}const o=g(),on=!!o;ui.classList.toggle('off',!on);
-  if(o!==was){was=o;$('rName').textContent=o?(o.userData.label||'object'):'none · click an object'}
+  if(o!==was){was=o;controls.forEach(control=>control.disabled=!on);$('rName').textContent=o?(o.userData.label||'object'):'none · click an object'}
   if(!o){box.visible=false;return}
   box.box.setFromObject(o);box.visible=true;
   const d=deg(o.rotation.y);$('rAngT').textContent=d+'°';if(document.activeElement!==$('rAng'))$('rAng').value=d}
