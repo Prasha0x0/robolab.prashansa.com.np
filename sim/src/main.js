@@ -216,7 +216,7 @@ function loop(now){
 
   LT.update(dt);PT.update();RL.update(dt);MV.update(dt);RT.update();TK.update(dt);PP.update(dt);CU.update(dt);layout.tick(PX.drive.time,dt,robot,humanOn?hg.position:null);humanStep(dt);manualStep(dt);frameProfiler.mark('Actors and scene');
   spd+=((paused||fDyn||(!loopRoute&&t>=.999)?0:1)-spd)*Math.min(1,dt*3);
-  if(!manualOn)PX.auto(dt,SPEED.target(dt,spd));
+  if(!manualOn)PX.auto(dt,layout.manualAvoidance&&fDyn?0:SPEED.target(dt,spd));
   frameProfiler.mark('Drive and contacts');
   CO.update(dt);VIS.update(elapsed);SPEED.update(dt,manualOn);PX.update(dt);frameProfiler.mark('Depth and controls');
   TOOLS.update(now);
@@ -335,6 +335,8 @@ wm.forEach(m=>{const p=m.geometry.parameters,ax=p.width>p.depth?'z':'x',v=m.posi
  WALLS.push({m,ex:exm,out,o:.97})});
 function wallFade(){const dx=cam.position.x-tgt.x,dz=cam.position.z-tgt.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,top=ph<.25||fpOn||botView;
  WALLS.forEach(w=>{const tg=chase?1:top?.9:w.out?(w.out[0]*ux+w.out[1]*uz>.2?.07:.97):.85;w.o+=(tg-w.o)*.15;[w.m,...w.ex].forEach(o=>{o.material.opacity=w.o;o.material.depthWrite=w.o>.9})})}
+layout.attachDecor?.();
+
 // ===== controllable human (WASD) + contact shadows =====
 const HSPAWN=layout.humanSpawn,HU=makeHuman({shirt:0x0ea5e9,pants:0x1f2937,hair:0x3b2a1e}),hg=new THREE.Group();hg.add(HU.g);hg.visible=false;hg.position.y=-100;scene.add(hg);   // parked below the floor while hidden, so sensors ignore it
 HU.meshes.forEach(m=>{m.userData.dyn=true;obstacles.push(m)});
@@ -460,7 +462,7 @@ initWeights({envKey:ENVNAME,movable,select:g=>{lastG=g},spawned:()=>spawned,toas
 initWheelErr({toast});   // Settings → Wheel speed error
 
 // Shared fixed-step dynamics and calibration UI. Events run after module initialization.
-const PX=initResearch({rover,scene,env:ENVNAME,blocked:robBlocked,zone:zoneAt,pathState:()=>({curve,t,len:curveLen,loop:loopRoute}),setProgress:value=>t=value,isPaused:()=>paused,toast,canCalibrate:()=>!recOn,
+const PX=initResearch({rover,scene,env:ENVNAME,blocked:robBlocked,zone:zoneAt,pathState:()=>({curve,t,len:curveLen,loop:loopRoute}),setProgress:value=>t=value,isPaused:()=>paused,safetyStop:()=>layout.manualAvoidance&&fDyn&&(!manualOn||crowdBrake),toast,canCalibrate:()=>!recOn,
  parametersChanged:parameters=>{TW=parameters.track;WR=parameters.radius;VMAX=parameters.rpm*Math.PI/30*WR;}});
 
 const LAB=initLab({PX,rover,scene,env:ENVNAME,CAP,LT,PP,CU,recording:()=>recOn,getRows:()=>rows,getImages:()=>imgs,pathState:()=>({curve,t,len:curveLen,loop:loopRoute}),obstacles,movable,spawn,setSensorRange:range=>RANGE=range,

@@ -26,7 +26,7 @@ export async function apartmentCPUFixture({legacyShadows=false}={}) {
   const player=source.slice(source.indexOf('const HSPAWN='),source.indexOf('let humanOn='));
   const shadows=source.slice(source.indexOf('// soft contact shadows'),source.indexOf('// ===== manual robot'));
   const body=build+'\nconst buildLayout=apartmentLayout,scene=new THREE.Scene();\n'+setup+
-    '\nconst fixed=[P,cart,door,...FIXED0];\n'+player+shadows+
+    '\nconst fixed=[P,cart,door,...FIXED0];layout.attachDecor();\n'+player+shadows+
     '\nreturn {scene,obstacles,MOV,fixed,P,cart,door,floor,grid,rover,HP:layout.HP,HD:layout.HD,hg};';
   const scope=new Function('THREE','document','makeHuman','createRover','DEFAULTS','RoundedBoxGeometry','SensorRayIndex','random','addCaster',body);
   const f=scope(THREE,document,makeHuman,createRover,DEFAULTS,RoundedBoxGeometry,SensorRayIndex,random,addCaster);

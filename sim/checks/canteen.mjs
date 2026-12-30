@@ -32,6 +32,9 @@ export async function checkCanteen(page){
   await page.waitForFunction(()=>document.querySelector('#labStatus').textContent.includes('Experiment restored'));
   await page.waitForFunction(()=>document.querySelector('#tof').textContent.includes('Avoidance brake'));
   await page.waitForFunction(()=>/Bot stopped: walking person/.test(document.querySelector('#nList').textContent));
+  // The brake command precedes the measured stop. The drive can roll a
+  // few centimetres while the wheels decelerate under load.
+  await page.waitForFunction(()=>document.getElementById('gVt').textContent==='0.00' && document.getElementById('mode').textContent.includes('OBSTACLE_STOP'));
   const stopped=await page.locator('#sPos').textContent();
   await page.waitForTimeout(1200);
   assert.equal(await page.locator('#sPos').textContent(),stopped);

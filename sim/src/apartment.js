@@ -70,6 +70,7 @@ obstacles.forEach(m=>{const mt=m.material;if(!mt||!mt.isMeshStandardMaterial||sk
  else{mt.roughness=.9;mt.envMapIntensity=.1}mt.needsUpdate=true});
 P.traverse(o=>{if(o.isMesh)o.material.roughness=.6});
 scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial&&o.material.envMapIntensity===1)o.material.envMapIntensity=.12});
+const decorStart=scene.children.length;
 // door frame at the doorway
 const zd=dg(1,0);part(zd,.26,2.2,.08,0,1.1,.54,0xf4f4f4);part(zd,.26,2.2,.08,0,1.1,-.54,0xf4f4f4);part(zd,.26,.1,1.16,0,2.15,0,0xf4f4f4);
 const CURT=[];   // curtain panels [mesh, tie-back], opened / closed by curtains.js
@@ -119,7 +120,11 @@ const dsg=new THREE.PlaneGeometry(1.3,.3);dsg.rotateY(-Math.PI/2);const dsn=new 
 
 HP.g.userData.label='person';HD.g.userData.label='seated person at desk';[[tb,'dining table'],[sf,'sofa'],[ct,'coffee table'],[sh,'bookshelf'],[cb,'cardboard box'],[bn,'dustbin'],[b2,'small bin'],[pl,'potted plant'],[tv,'TV unit'],[dk,'desk'],[cr,'wooden crate'],[cbx,'small box'],[sb,'bin'],[cart,'trolley'],[door,'sliding glass door'],[zl,'floor lamp'],[zd,'door frame']].forEach(([g,l])=>{g.userData.label=l});
 const ENVNAME='apartment',ZONES=[['charging dock',[2.8,4.1,10.3,11.8]],['chicane',[-1.8,2.4,10.3,11.8]],['S-corridor',[-5,4.1,4.05,11.9]],['living room',[-5,1,-4,4.05]],['right room',[1,5,-4,4.05]]];
-return {floor,grid,pts,P,cart,door,tick,CURT,ENVNAME,ZONES,humanSpawn:[-1.2,2.2],cameraZ:4,
+// Existing experiment files address scene children by index. Mount these
+// details after the path editor and wall trim, in their original order.
+const decor=scene.children.slice(decorStart);
+scene.remove(...decor);
+return {attachDecor:()=>scene.add(...decor),floor,grid,pts,P,cart,door,tick,CURT,ENVNAME,ZONES,humanSpawn:[-1.2,2.2],cameraZ:4,
  walkers:[{g:P,H:HP,name:'Walking person',a:[-1.5,-2.4],b:[-1.5,3.3],v:.6}],
  bulbs:[{name:'dining table',x:-3,z:-2,y:1.85},{name:'living room',x:-3,z:1.8},{name:'right room',x:3,z:0},{name:'kitchen',x:3.9,z:-2},{name:'floor lamp',x:-2.1,z:3.6,light:zll,shade:zls},
   {name:'corridor 1',x:2,z:6},{name:'corridor 2',x:-1,z:8},{name:'corridor 3',x:-4,z:10},{name:'corridor 4',x:0,z:11}],metadata:{name:'Apartment + S-corridor v1',size_m:'10x8 rooms + 1.4 m corridor, chicane, dock',dynamic:['person','trolley','automatic door'],coords:'x east, y north (gazebo-style), yaw 0 = +x'},HP,HD};
