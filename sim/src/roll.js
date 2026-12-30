@@ -1,7 +1,7 @@
 import {contactBody} from './contact-bindings.js';
 import {randomStream} from './app-random.js';
 const random=randomStream('roll');
-// ===== round objects (balls, bottles, cans) that roll, bounce and slow to a stop (shared by both environments) =====
+// ===== round objects (balls, bottles, cans) that roll, bounce and slow to a stop (shared by the driving rooms) =====
 import * as THREE from 'three';
 import {G,props,drag,rollKeep} from './physics.js';
 

@@ -1,4 +1,4 @@
-// ===== move the selected object in 3D (X/Y/Z arrows + number boxes) and let gravity act on it (shared by both environments) =====
+// ===== move the selected object in 3D (X/Y/Z arrows + number boxes) and let gravity act on it (shared by the driving rooms) =====
 import * as THREE from 'three';
 import {TransformControls} from 'three/examples/jsm/controls/TransformControls.js';
 import {G,props,drag} from './physics.js';

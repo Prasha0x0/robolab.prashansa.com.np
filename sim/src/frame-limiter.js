@@ -1,5 +1,5 @@
 // ===== Frame-rate limit and Eco mode (V15.10.22) =====
-// The render loops (apartment, obstacle track) draw on every requestAnimationFrame, so a 120 or 144 Hz screen made
+// The room render loops draw on every requestAnimationFrame, so a 120 or 144 Hz screen made
 // the graphics chip draw the shadowed scene up to 144 times a second, and a laptop with integrated graphics ran hot.
 // FrameLimiter lets a loop skip display refreshes so it draws at most `fps` frames a second.
 //  - Simulation time is unchanged: a loop measures the time since the frame it last drew, so skipped refreshes are

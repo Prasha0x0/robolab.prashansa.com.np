@@ -1,4 +1,4 @@
-// ===== paint mode: click any object to change its colour (shared by both environments) =====
+// ===== paint mode: click any object to change its colour (shared by the driving rooms) =====
 import * as THREE from 'three';
 
 const $=id=>document.getElementById(id);

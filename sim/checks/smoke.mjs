@@ -1,3 +1,4 @@
+import {checkCanteen} from './canteen.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
@@ -87,11 +88,13 @@ try {
     const metrics = await page.evaluate(() => ({
       ready_ms: Math.round(performance.now()),
       resource_bytes: performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).reduce((sum,r)=>sum+r.decodedBodySize,0),
+      canteen_assets: performance.getEntriesByType('resource').filter(r=>/canteen[-.]/.test(r.name)).length,
       human_downloads: performance.getEntriesByType('resource').filter(r=>r.name.includes('/humans/')&&r.name.endsWith('.glb')).length,
     }));
     console.log(room, metrics);
     assert.equal(await page.locator('input[type=password]').count(),0);
     assert.equal(metrics.human_downloads,0);
+    assert.equal(metrics.canteen_assets>0,room==='canteen');
     assert.ok(metrics.resource_bytes < 12000000);
     assert.equal(await page.locator('#envSel').inputValue(), room);
     await page.waitForFunction(() => document.getElementById('sPos').textContent.includes(','));
@@ -143,7 +146,13 @@ try {
       assert.ok(captions.length && captions.every(c=>c.environment===(room==='track'?'obstacle track':room)));
       const events=await jsonLines('events.jsonl');
       assert.ok(events.some(e=>e.type==='start'));
-      if(room==='canteen')assert.ok(events.every(e=>e.environment===room && e.zone));
+      if(room==='canteen'){
+        assert.ok(events.every(e=>e.environment===room && e.zone));
+        for(const file of ['captions.csv','events.csv']){
+          const [header,...lines]=(await zip.file(file).async('string')).trim().split(/\r?\n/);
+          assert.ok(header.endsWith(',environment') && lines.length && lines.every(line=>line.endsWith(',"canteen"')));
+        }
+      }
       const [header,...samples]=(await zip.file('data.csv').async('string')).trim().split(/\r?\n/);
       const timeIndex=header.split(',').indexOf('sim_time_s');
       const time=row=>Number(row.split(',')[timeIndex]);
@@ -153,6 +162,7 @@ try {
       assert.ok(zip.file(/^images\/.+\.(png|jpg)$/i).length);
     }
     await checkDepthToolbar(page, room);
+    if(room==='canteen')await checkCanteen(page);
     assert.deepEqual(errors,[]);
     await page.close();
   }

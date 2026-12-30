@@ -6,7 +6,6 @@ import {makeHuman} from '../src/human.js';
 import {populateRoverVisual} from '../src/visual-models.js';
 import {SensorRayIndex} from '../src/sensor-ray-index.js';
 import {DEFAULTS} from '../src/dynamics.js';
-import {FrameProfiler} from '../src/frame-budget.js';
 import {createFurniture} from '../src/visual-models.js';
 import {measureObject,setDimensions,physicalUV,GRAPHICS_PRESETS} from '../src/visual-core.js';
 
@@ -20,8 +19,6 @@ export async function apartmentCPUFixture({legacyShadows=false}={}) {
   const context = new Proxy({}, {get: (_, name) => name.startsWith('create') ? () => ({addColorStop: noop}) : noop, set: () => true});
   const canvas = () => ({width: 1, height: 1, getContext: () => context});
   const document = {createElement: canvas, body: {prepend: noop}};
-  class Renderer {constructor(){this.shadowMap={};this.domElement=canvas()}setSize(){}setPixelRatio(){}}
-  class PMREM {fromScene(){return {texture:new THREE.Texture()}}}
   let seed=42;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const apartment=await readFile(new URL('../src/apartment.js',import.meta.url),'utf8');
   const build=apartment.slice(apartment.indexOf('function apartmentLayout'),apartment.indexOf('export const roomReady'));

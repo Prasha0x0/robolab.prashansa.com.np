@@ -33,7 +33,8 @@ function boot(graphics) {
   const select = document.getElementById('envSel');
   const status = document.getElementById('startup');
   const url = new URL(location.href);
-  const environment = Array.from(select.options).some(o => o.value === url.searchParams.get('environment')) ? url.searchParams.get('environment') : 'track';
+  const requested = url.searchParams.get('environment');
+  const environment = Array.from(select.options).some(o => o.value === requested) ? requested : 'track';
   localStorage.removeItem('rsw_users');
   sessionStorage.removeItem('rsw_user');
   sessionStorage.setItem('rsw_env', environment);

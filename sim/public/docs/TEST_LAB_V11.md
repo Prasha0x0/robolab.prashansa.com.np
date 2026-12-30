@@ -7,7 +7,7 @@ included Windows launcher. No npm installation is needed for the built app.
 The lab uses the same `DriveDynamics`, `PropPhysics`, rover contact geometry,
 rolling-circle support and `TerrainRide` modules as the main simulator. It runs
 its solver in a dedicated module worker. Airflow is created only for an **Air &
-balloon** experiment. The normal apartment and track never create this
+balloon** experiment. The driving rooms never create this
 flow grid or start the lab worker.
 
 ## Run an experiment

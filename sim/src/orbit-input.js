@@ -1,4 +1,4 @@
-// ===== camera gestures shared by the apartment and track views =====
+// ===== camera gestures shared by the room views =====
 // Touchpad: a two-finger swipe looks around (orbits); a pinch zooms. Browsers report both as wheel events,
 // a pinch with ctrlKey set, so the swipe no longer zooms. A mouse wheel still zooms.
 // Touchscreen: one finger looks around (the scene's own drag handler), a two-finger pinch zooms.

@@ -1,4 +1,4 @@
-// ===== time-of-day lighting + switchable ceiling bulbs (shared by both environments) =====
+// ===== time-of-day lighting + switchable ceiling bulbs (shared by the driving rooms) =====
 import * as THREE from 'three';
 
 const $=id=>document.getElementById(id);

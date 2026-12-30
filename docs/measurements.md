@@ -13,7 +13,7 @@ The release widens the two chair treads and adds the central yoke between axle a
 | Obstacle track startup resources | 38.50 MB | 8.45 MB |
 | Apartment startup resources | 38.25 MB | 8.21 MB |
 
-MB means one million bytes. Total output includes both rooms and the auxiliary pages. Surface JPEGs now fit within 512 × 512 pixels. Materials retain their source attribution and updated content hashes. The main page and both physics workers import one pinned Rapier module.
+MB means one million bytes. The first release totals include the track, apartment and auxiliary pages. Surface JPEGs now fit within 512 × 512 pixels. Materials retain their source attribution and updated content hashes. The main page and both physics workers import one pinned Rapier module.
 
 Startup figures are a cold Chromium observation on loopback using software WebGL. The baseline served uncompressed files and measured completed document resources once the room was interactive. The release summed decoded document resource lengths when manual drive became ready. This measure excludes protocol overhead, worker-internal transfers and later optional downloads. Desktop track used a 1000 × 660 viewport. Release apartment used 375 × 667. No detailed human GLB was requested before drive. These are single-run observations and timing depends on the renderer.
 

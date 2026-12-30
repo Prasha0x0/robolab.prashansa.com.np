@@ -37,9 +37,11 @@ export function initTask({scene,cam,renderer,obstacles,robot,zone,setRoute,progr
  const free=(g,i,j)=>i>=0&&j>=0&&i<g.nx&&j<g.nz&&g.c[j*g.nx+i]===1;
  const wpos=(g,k)=>[g.x0+((k%g.nx)+.5)*CELL,g.z0+(Math.floor(k/g.nx)+.5)*CELL];
  function reach(g,s){const seen=new Int32Array(g.nx*g.nz).fill(-1),q=[s];seen[s]=s;for(let h=0;h<q.length;h++){const k=q[h],i=k%g.nx,j=(k-i)/g.nx;for(const[di,dj]of N8){const a=i+di,b=j+dj;if(free(g,a,b)&&seen[b*g.nx+a]<0&&free(g,i+di,j)&&free(g,i,j+dj)){seen[b*g.nx+a]=k;q.push(b*g.nx+a)}}}return q}
- // A* (8-neighbour, no corner cutting)
- function astar(g,s,t){const n=g.nx*g.nz,gs=new Float32Array(n).fill(1e9),from=new Int32Array(n).fill(-1),open=[[0,s]],tx=t%g.nx,tz=(t-tx)/g.nx,h=k=>{const i=k%g.nx,j=(k-i)/g.nx,dx=Math.abs(i-tx),dz=Math.abs(j-tz);return Math.max(dx,dz)+.414*Math.min(dx,dz)};gs[s]=0;
-  while(open.length){let bi=0;for(let q=1;q<open.length;q++)if(open[q][0]<open[bi][0])bi=q;const[,k]=open[bi];open[bi]=open[open.length-1];open.pop();if(k===t)break;const i=k%g.nx,j=(k-i)/g.nx;
+ // A* with consistent octile distance. Settle each cell once. Keep costs in
+ // double precision so storing a diagonal step cannot round it up and cause
+ // an identical path to re-enter the queue.
+ function astar(g,s,t){const n=g.nx*g.nz,gs=new Float64Array(n).fill(Infinity),settled=new Uint8Array(n),from=new Int32Array(n).fill(-1),open=[[0,s]],tx=t%g.nx,tz=(t-tx)/g.nx,h=k=>{const i=k%g.nx,j=(k-i)/g.nx,dx=Math.abs(i-tx),dz=Math.abs(j-tz);return Math.max(dx,dz)+.414*Math.min(dx,dz)};gs[s]=0;
+  while(open.length){let bi=0;for(let q=1;q<open.length;q++)if(open[q][0]<open[bi][0])bi=q;const[,k]=open[bi];open[bi]=open[open.length-1];open.pop();if(settled[k])continue;settled[k]=1;if(k===t)break;const i=k%g.nx,j=(k-i)/g.nx;
    for(const[di,dj,w]of N8){const a=i+di,b=j+dj,m=b*g.nx+a;if(!free(g,a,b)||!free(g,i+di,j)||!free(g,i,j+dj))continue;const ng=gs[k]+w;if(ng<gs[m]){gs[m]=ng;from[m]=k;open.push([ng+h(m),m])}}}
   if(from[t]<0)return null;const p=[t];while(p[0]!==s)p.unshift(from[p[0]]);return p}
  // straight-line check on the grid, used to drop needless waypoints

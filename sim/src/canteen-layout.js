@@ -70,11 +70,14 @@ export function buildHall({scene,grp,wall,obstacles,fixed,cx},figures,surfaces){
   const portion=new T.IcosahedronGeometry(.10,0);
   const bulbs=[],diners=[];
   function fixtureModel(id,g){
-    const model=createFurniture(id);g.add(model);
-    model.traverse(o=>{if(o.isMesh)obstacles.push(o)});
+    const model=createFurniture(id);
+    for(const mesh of [...model.children]){
+      g.add(mesh);
+      if(mesh.isMesh)obstacles.push(mesh);
+    }
   }
   for(const [name,x,z,w,d] of fixtures){
-    const g=group(name,x,z);
+    const g=group(name,x,z,name==='prep table');
     if(name==='serving counter'){
       block(g,w,.86,d,0,.43,0,teal);block(g,w+.05,.065,d+.06,0,.89,0,steel,'metal');
       for(let i=0;i<6;i++){
@@ -143,6 +146,7 @@ export function buildHall({scene,grp,wall,obstacles,fixed,cx},figures,surfaces){
   }
   tables.forEach(({x,z},index)=>{
     const g=group('dining table '+(index+1),x,z);
+    g.userData.diningSet=true;
     const top=table.clone();g.add(top);top.traverse(o=>{if(o.isMesh)obstacles.push(o)});
     const seats=[],places=[];
     for(const side of [-1,1])for(const offset of [-.49,.49]){
@@ -162,8 +166,9 @@ export function buildHall({scene,grp,wall,obstacles,fixed,cx},figures,surfaces){
     diner.position.set(index%2?.49:-.49,0,side*.73);diner.rotation.y=side*Math.PI/2;
     diner.userData={human:true,seated:true,label:'seated diner'};g.add(diner);obstacles.push(diner);diners.push(diner);
     // Shallow enamel shades with a pale inner diffuser.
-    const shade=piece(g,new T.CylinderGeometry(.09,.32,.19,24),material(teal),0,2.22,0,false);
-    piece(g,new T.CylinderGeometry(.30,.30,.012,24),material(0xffdfab),0,2.12,0,false);
+    const pendant=new T.Group();pendant.position.set(x,0,z);scene.add(pendant);
+    const shade=piece(pendant,new T.CylinderGeometry(.09,.32,.19,24),material(teal),0,2.22,0,false);
+    piece(pendant,new T.CylinderGeometry(.30,.30,.012,24),material(0xffdfab),0,2.12,0,false);
     shade.userData.noContact=true;
     bulbs.push({name:'table '+(index+1),x,z,y:2.1});
   });

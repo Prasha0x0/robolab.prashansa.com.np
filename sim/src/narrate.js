@@ -1,4 +1,4 @@
-// ===== live narration: plain-language text for what the robot does (start, bends, stops), shared by both environments =====
+// ===== live narration: plain-language text for what the robot does (start, bends, stops), shared by the driving rooms =====
 import * as THREE from 'three';
 
 const $=id=>document.getElementById(id);

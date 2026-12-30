@@ -1,4 +1,4 @@
-// ===== rotate the selected object: buttons, angle slider, R / Shift+R, outline (shared by both environments) =====
+// ===== rotate the selected object: buttons, angle slider, R / Shift+R, outline (shared by the driving rooms) =====
 import * as THREE from 'three';
 
 const $=id=>document.getElementById(id);
