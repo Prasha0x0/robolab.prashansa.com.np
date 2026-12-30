@@ -29,7 +29,7 @@ await withBrowser(
     });
     const screenshot = await page.screenshot({
       fullPage: true,
-      style: '#story .capture-screen { content-visibility: visible; }',
+      style: '#story > section, #story .capture-screen { content-visibility: visible; }',
     });
     const meta = await sharp(screenshot).metadata();
     const starts=Array.from({length:12},(_,i)=>Math.round(i*(meta.height-height)/11));

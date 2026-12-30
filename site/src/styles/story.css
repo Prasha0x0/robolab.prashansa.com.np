@@ -93,3 +93,21 @@
   align-items: center;
   min-block-size: 24px;
 }
+
+/* The full-width story keeps its normal layout when read. Reserve space for
+   later sections so their figures and recording fields can wait until nearby. */
+@media screen {
+  #story > section + section {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 700px;
+  }
+  #story > .recording {
+    contain-intrinsic-block-size: auto 1100px;
+  }
+  #story > .story-intro {
+    background: var(--paper);
+  }
+  #story .field-group h3 {
+    background: #102537;
+  }
+}
